@@ -44,7 +44,6 @@ def reflection_generator_node(state: ReflectionState) -> ReflectionState:
     generated_output = response.choices[0].message.content
     
     # Update state
-    state.attempt += 1
     state.total_tokens += response.usage.total_tokens
     state.total_cost_usd += (
         response.usage.prompt_tokens * 0.15 / 1_000_000 +

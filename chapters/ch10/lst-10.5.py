@@ -7,11 +7,17 @@ async def corrective_rag_pipeline(
     query: str,
     retriever: DenseRetriever,
     relevance_threshold: float = 0.7,
+    *,
+    tenant_id: str,
 ) -> RetrievalContext:
     """CRAG: Grade → Filter → (Optional Fallback)."""
     
+    if not isinstance(tenant_id, str) or not tenant_id:
+        raise ValueError("tenant_id must be a non-empty string")
+    
     # Stage 1: Retrieve
-    context = await retriever.retrieve_with_parent_expansion(query, top_k=10)
+    context = await retriever.retrieve_with_parent_expansion(
+        query, tenant_id=tenant_id, top_k=10)
     
     # Stage 2: Grade each document
     grading_tasks = [

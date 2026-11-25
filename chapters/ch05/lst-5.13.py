@@ -7,12 +7,6 @@ from pydantic import BaseModel, Field
 
 client = OpenAI()
 
-class Critique(BaseModel):
-    attempt: int
-    generated_output: str | None
-    evaluation_result: str
-    reflection: str
-
 class SemanticEvaluation(BaseModel):
     """
     Structured output from the semantic validator.
@@ -98,6 +92,7 @@ Respond ONLY with valid JSON:
             "validated_result": None,
             "evaluation_result": evaluation_result,
             "reflection": reflection,
+            "attempt": state.attempt + 1,
             "critiques": state.critiques + [Critique(
                 attempt=state.attempt,
                 generated_output=generated_output,

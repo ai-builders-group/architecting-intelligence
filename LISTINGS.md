@@ -72,7 +72,7 @@
 | 07 | [lst-7.26](lst/lst-7.26.md) | Adaptive supervision circuit breaker | [chapters/ch07/lst-7.26.py](chapters/ch07/lst-7.26.py) |
 | 07 | [lst-7.27](lst/lst-7.27.md) | Post hoc human audit sampling | [chapters/ch07/lst-7.27.py](chapters/ch07/lst-7.27.py) |
 | 07 | [lst-7.28](lst/lst-7.28.md) | Coalesced approval for uncertain steps | [chapters/ch07/lst-7.28.py](chapters/ch07/lst-7.28.py) |
-| 08 | No code listings in this chapter | | |
+| 08 | No listing for this chapter in this repository | | |
 | 09 | [lst-9.1](lst/lst-9.1.md) | Visual page complexity routing | [chapters/ch09/lst-9.1.py](chapters/ch09/lst-9.1.py) |
 | 09 | [lst-9.2](lst/lst-9.2.md) | Spatial table extraction schemas | [chapters/ch09/lst-9.2.py](chapters/ch09/lst-9.2.py) |
 | 09 | [lst-9.3](lst/lst-9.3.md) | Cascaded table extraction consensus | [chapters/ch09/lst-9.3.py](chapters/ch09/lst-9.3.py) |
@@ -137,7 +137,7 @@
 | 13 | [lst-13.1](lst/lst-13.1.md) | Effect authorization with single-use capabilities | [chapters/ch13/lst-13.1.py](chapters/ch13/lst-13.1.py) |
 | 13 | [lst-13.3](lst/lst-13.3.md) | Synthetic effect discovery contracts | [chapters/ch13/lst-13.3.txt](chapters/ch13/lst-13.3.txt) |
 | 13 | [lst-13.4](lst/lst-13.4.md) | Canary leakage and task utility gate | [chapters/ch13/lst-13.4.py](chapters/ch13/lst-13.4.py) |
-| 14 | No code listings in this chapter | | |
+| 14 | No listing for this chapter in this repository | | |
 | 15 | [lst-15.1](lst/lst-15.1.md) | Knowledge substrate cost router | [chapters/ch15/lst-15.1.py](chapters/ch15/lst-15.1.py) |
 | 15 | [lst-15.4](lst/lst-15.4.md) | Fine-tuning breakeven cost model | [chapters/ch15/lst-15.4.py](chapters/ch15/lst-15.4.py) |
 | 15 | [lst-15.5](lst/lst-15.5.md) | Fine-tuning architecture decision record | [chapters/ch15/lst-15.5.py](chapters/ch15/lst-15.5.py) |
@@ -152,5 +152,5 @@
 | 16 | [lst-16.11](lst/lst-16.11.md) | Model card from pipeline artifacts | [chapters/ch16/lst-16.11.py](chapters/ch16/lst-16.11.py) |
 | 17 | [lst-17.9](lst/lst-17.9.md) | Typed MCP metrics tool | [chapters/ch17/lst-17.9.txt](chapters/ch17/lst-17.9.txt) |
 | 18 | [lst-18.2](lst/lst-18.2.md) | Metrics agent capability card | [chapters/ch18/lst-18.2.txt](chapters/ch18/lst-18.2.txt) |
-| 19 | No code listings in this chapter | | |
-| 20 | No code listings in this chapter | | |
+| 19 | No listing for this chapter in this repository | | |
+| 20 | No listing for this chapter in this repository | | |

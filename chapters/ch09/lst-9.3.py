@@ -3,20 +3,45 @@
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 import asyncio
+import math
+import re
+from decimal import Decimal, InvalidOperation
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+
+class CascadeConfig(BaseModel):
+    """Prices the cascade charges to a page."""
+    c_vlm: float = Field(ge=0.0, description="USD per tiebreaker page: image plus output tokens")
+
+class CellReading(BaseModel):
+    """What one model read in one cell, kept when the models can't agree on it."""
+    row_index: int
+    col_index: int
+    model: Literal["a", "b", "tiebreaker"]
+    extracted_by: str
+    value: str
 
 class ConsensusResult(BaseModel):
     """
     Output of the Active Cascade consensus algorithm.
     """
-    consensus_table: StructuredTable
-    uncertainty_score: float = Field(ge=0.0, description="Weighted std dev across models")
-    agreement_level: Literal["unanimous", "majority", "escalated"]
+    consensus_table: Optional[StructuredTable] = Field(
+        description="None if no model read a table"
+    )
+    uncertainty_score: Optional[float] = Field(
+        ge=0.0,
+        description="Largest relative difference between readings of a cell "
+                    "(1.0 at most, and for text); None if there was nothing to compare"
+    )
+    agreement_level: Literal["unanimous", "within_threshold", "majority", "escalated"]
     used_expensive_model: bool = Field(description="True if Tier 3 was invoked")
     divergent_cells: list[tuple[int, int]] = Field(
         default_factory=list,
-        description="List of (row, col) tuples with high uncertainty"
+        description="(row, col) of cells the models read differently"
+    )
+    readings: list[CellReading] = Field(
+        default_factory=list,
+        description="Each model's own reading of the cells in dispute"
     )
     cost_usd: float = Field(description="Total inference cost for this page")
 
@@ -25,6 +50,11 @@ class ConsensusExtractor:
     Active Cascade architecture for vision extraction.
     Runs 2× Llama-3.2-Vision (cheap, self-hosted) first.
     Only invokes GPT-4o (expensive, tiebreaker) on disagreement.
+    
+    ambiguity_threshold is the largest relative difference between two readings
+    of a cell that doesn't escalate the page. 0.0 escalates any difference. Above
+    it, the reading with the higher calibrated confidence stands, unchanged; the
+    cell is still listed with both readings. Equal confidence escalates.
     """
     
     def __init__(
@@ -32,13 +62,18 @@ class ConsensusExtractor:
         llama_client_a: callable,
         llama_client_b: callable,
         gpt4o_client: callable,
-        ambiguity_threshold: float = 0.10,
+        ambiguity_threshold: float = 0.0,
         iou_threshold: float = 0.85,
-        calibrator: Optional["ConfidenceCalibrator"] = None
+        calibrator: Optional["ConfidenceCalibrator"] = None,
+        *,
+        config: CascadeConfig
     ):
+        if not 0.0 <= ambiguity_threshold < 1.0:
+            raise ValueError("ambiguity_threshold must be at least 0.0 and below 1.0")
         self.llama_a = llama_client_a
         self.llama_b = llama_client_b
         self.gpt4o = gpt4o_client
+        self.config = config
         self.ambiguity_threshold = ambiguity_threshold
         self.iou_threshold = iou_threshold
         self.calibrator = calibrator
@@ -71,16 +106,21 @@ class ConsensusExtractor:
             )
         
         # Step 3: Spatial alignment using Hungarian Algorithm
-        if result_a.tables and result_b.tables:
-            table_a = result_a.tables[0]
-            table_b = result_b.tables[0]
+        tables_a = self._readings(result_a)
+        tables_b = self._readings(result_b)
+        if tables_a and tables_b:
+            table_a = tables_a[0]
+            table_b = tables_b[0]
             
             aligned_pairs, mean_iou = self._align_cells_spatial(table_a, table_b)
             
             # Step 4: Check for agreement
-            consensus_table, uncertainty, divergent_cells = self._compute_consensus_spatial(
-                aligned_pairs, table_a, table_b, result_a.extraction_confidence, result_b.extraction_confidence
+            conf_a, conf_b = result_a.extraction_confidence, result_b.extraction_confidence
+            consensus_table, spread, divergent_cells, readings, settled = self._compute_consensus(
+                aligned_pairs, (("a", table_a, conf_a), ("b", table_b, conf_b))
             )
+            # Not comparable, or a difference no confidence settles: fails at any threshold
+            uncertainty = spread if spread is not None and settled else math.inf
             
             # Step 5: Deterministic verification (cross-footing)
             verifier = TableVerifier()
@@ -107,46 +147,75 @@ class ConsensusExtractor:
                     )
                 
                 # Re-compute consensus with all three models
-                table_gpt = result_gpt.tables[0]
-                aligned_all = self._align_three_models(table_a, table_b, table_gpt)
-                consensus_table, uncertainty, divergent_cells = self._compute_consensus_three(
-                    aligned_all,
-                    table_a,
-                    result_a.extraction_confidence,
-                    result_b.extraction_confidence,
-                    result_gpt.extraction_confidence
-                )
+                table_gpt = (self._readings(result_gpt) or [None])[0]
+                if table_gpt is not None:
+                    aligned_all = self._align_three_models(table_a, table_b, table_gpt)
+                    merged, spread_3, more, seen, _ = self._compute_consensus(
+                        aligned_all,
+                        (("a", table_a, conf_a), ("b", table_b, conf_b),
+                         ("tiebreaker", table_gpt, result_gpt.extraction_confidence))
+                    )
+                    # No cell matched in all three: keep the A-B result
+                    if merged is not None:
+                        consensus_table = merged
+                        spread = max(spread or 0.0, spread_3)
+                        divergent_cells = divergent_cells + [
+                            c for c in more if c not in divergent_cells]
+                        readings = readings + [r for r in seen if r not in readings]
+                if consensus_table is None:
+                    # Nothing matched: one model's own table, and every reading
+                    consensus_table = table_gpt or table_a
+                    readings = (
+                        self._all(table_a, "a") + self._all(table_b, "b")
+                        + self._all(table_gpt, "tiebreaker")
+                    )
                 
                 agreement_level = "escalated"
                 used_expensive = True
             else:
-                agreement_level = "unanimous"
+                agreement_level = "within_threshold" if divergent_cells else "unanimous"
                 used_expensive = False
         else:
-            # Fallback: no tables detected
-            consensus_table = StructuredTable(
-                table_id=f"page_{page_num}",
-                page_number=page_num,
-                cells=[],
-                num_rows=0,
-                num_cols=0,
-                table_bbox=BoundingBox(x1=0, y1=0, x2=1, y2=1),
-                table_type="other",
-                extracted_by="consensus_cascade"
-            )
-            uncertainty = 0.0
+            # No table from at least one model: no cells to match, so neither
+            # IoU nor cross-footing is checked here.
+            one_sided = bool(tables_a) != bool(tables_b)
+            candidate = (tables_a or tables_b or [None])[0]
+            # A table against none is a disagreement with no spread to measure
+            spread = None if one_sided else 0.0
             divergent_cells = []
-            agreement_level = "unanimous"
-            used_expensive = False
+            readings = (
+                self._all(tables_a[0] if tables_a else None, "a")
+                + self._all(tables_b[0] if tables_b else None, "b")
+            )
+            confidences = (result_a.extraction_confidence, result_b.extraction_confidence)
+            used_expensive = (
+                spread is None or min(confidences) < 0.7)
+            if used_expensive:
+                tiebreak = await self.gpt4o(image_bytes, page_num)
+                cost = cost + self.config.c_vlm
+                tables_gpt = self._readings(tiebreak)
+                if tables_gpt:
+                    if candidate is None:  # A and B saw no table, the tiebreaker did
+                        spread = None
+                    candidate = tables_gpt[0]
+                    readings = readings + self._all(candidate, "tiebreaker")
+            agreement_level = "escalated" if used_expensive else "unanimous"
+            consensus_table = candidate
         
         return ConsensusResult(
             consensus_table=consensus_table,
-            uncertainty_score=uncertainty,
+            uncertainty_score=spread,
             agreement_level=agreement_level,
             used_expensive_model=used_expensive,
             divergent_cells=divergent_cells,
+            readings=readings,
             cost_usd=cost
         )
+    
+    @staticmethod
+    def _readings(result: "PageExtraction") -> list[StructuredTable]:
+        """Tables with at least one cell: a table without cells is not a reading."""
+        return [t for t in result.tables if t.cells]
     
     def _align_cells_spatial(
         self,
@@ -187,82 +256,116 @@ class ConsensusExtractor:
         
         return aligned_pairs, mean_iou
     
-    def _compute_consensus_spatial(
+    @staticmethod
+    def _all(table: Optional[StructuredTable], model: str) -> list[CellReading]:
+        """Every cell of one model's table, as that model read it."""
+        return [] if table is None else [
+            ConsensusExtractor._reading(c, model, table.extracted_by) for c in table.cells]
+    
+    @staticmethod
+    def _reading(cell: TableCell, model: str, extracted_by: str, at=None) -> CellReading:
+        row, col = at or (cell.row_index, cell.col_index)
+        return CellReading(row_index=row, col_index=col, model=model,
+                           extracted_by=extracted_by, value=cell.value)
+    
+    @staticmethod
+    def _plain(text: str) -> str:
+        """A number without its currency sign, or one separator that groups in threes.
+        
+        Any other comma or space may mean something else ("1,5", "1 5"), so it stays.
+        """
+        text = re.sub(r"^([+-]?)[$€£¥]\s*", r"\1", text.strip())
+        text = re.sub(r"\s*[$€£¥]$", "", text)
+        grouped = re.fullmatch(
+            r"[+-]?[0-9]{1,3}([, \u00a0\u2009\u202f])[0-9]{3}(\1[0-9]{3})*([.][0-9]+)?", text
+        )
+        return text.replace(grouped[1], "") if grouped else text
+    
+    @classmethod
+    def _number(cls, cell: TableCell) -> Optional[Decimal]:
+        """Exact value of a numeric cell that a float can hold; never rounded."""
+        text = cls._plain(cell.value)
+        if cell.value_type not in ("number", "currency") or "_" in text:
+            return None
+        try:
+            value = Decimal(text)
+        except InvalidOperation:
+            return None
+        return value if value.is_finite() and math.isfinite(float(value)) else None
+    
+    @classmethod
+    def _difference(cls, cell_x: TableCell, cell_y: TableCell) -> float:
+        """0.0 if two models read the same value, else the relative difference, at most 1.0."""
+        x, y = cls._number(cell_x), cls._number(cell_y)
+        signs = [{ch for ch in c.value if ch in "$€£¥"} for c in (cell_x, cell_y)]
+        if x is not None and y is not None:
+            if signs[0] != signs[1]:
+                return 1.0
+            if x == y:
+                return 0.0
+            # Never 0.0 for two different numbers, however close
+            return max(min(float(abs(x - y) / max(abs(x), abs(y))), 1.0), math.ulp(0.0))
+        if {cell_x.value_type, cell_y.value_type} <= {"number", "currency"}:
+            return 0.0 if cell_x.value.strip() == cell_y.value.strip() else 1.0
+        # Text: only runs of whitespace are normalised
+        return 0.0 if cell_x.value.split() == cell_y.value.split() else 1.0
+    
+    def _compute_consensus(
         self,
-        aligned_pairs: list[tuple[TableCell, TableCell]],
-        table_a: StructuredTable,
-        table_b: StructuredTable,
-        conf_a: float,
-        conf_b: float
-    ) -> tuple[StructuredTable, float, list[tuple[int, int]]]:
+        aligned: list[tuple[TableCell, ...]],
+        sources: tuple[tuple[str, StructuredTable, float], ...]
+    ) -> tuple[Optional[StructuredTable], Optional[float], list[tuple[int, int]],
+               list[CellReading], bool]:
         """
-        Computes weighted consensus for spatially aligned cells.
+        Never computes a value. Readings that agree: keep the first. That differ
+        within the threshold: keep the one with the highest confidence. Otherwise
+        the cell is emptied. Every differing cell is listed with all its readings.
         """
-        consensus_cells = []
-        divergent_cells = []
-        uncertainties = []
+        consensus_cells, divergent_cells, readings, spreads = [], [], [], []
+        settled = True
+        confidences = [confidence for _, _, confidence in sources]
+        top = max(confidences)
+        table_a = sources[0][1]
         
-        for cell_a, cell_b in aligned_pairs:
-            # Weighted consensus for numeric values
-            if cell_a.value_type in ("number", "currency") and cell_b.value_type in ("number", "currency"):
-                val_a = cell_a.parse_numeric()
-                val_b = cell_b.parse_numeric()
-                
-                if val_a is not None and val_b is not None:
-                    # Weighted mean
-                    consensus_val = (conf_a * val_a + conf_b * val_b) / (conf_a + conf_b)
-                    
-                    # Uncertainty (weighted variance)
-                    variance = (conf_a * (val_a - consensus_val)**2 + conf_b * (val_b - consensus_val)**2) / (conf_a + conf_b)
-                    uncertainty = np.sqrt(variance)
-                    
-                    relative_uncertainty = uncertainty / (abs(consensus_val) + 1e-6)
-                    
-                    if relative_uncertainty > self.ambiguity_threshold:
-                        divergent_cells.append((cell_a.row_index, cell_a.col_index))
-                    
-                    uncertainties.append(uncertainty)
-                    
-                    # Use average bounding box
-                    consensus_bbox = BoundingBox(
-                        x1=(cell_a.bbox.x1 + cell_b.bbox.x1) / 2,
-                        y1=(cell_a.bbox.y1 + cell_b.bbox.y1) / 2,
-                        x2=(cell_a.bbox.x2 + cell_b.bbox.x2) / 2,
-                        y2=(cell_a.bbox.y2 + cell_b.bbox.y2) / 2
-                    )
-                    
-                    consensus_cells.append(TableCell(
-                        row_index=cell_a.row_index,
-                        col_index=cell_a.col_index,
-                        value=str(consensus_val),
-                        value_type="number",
-                        numeric_value=consensus_val,
-                        confidence=(conf_a + conf_b) / 2,
-                        bbox=consensus_bbox,
-                        is_header=cell_a.is_header
-                    ))
-                else:
-                    # Use the one with non-None value
-                    consensus_cells.append(cell_a if val_a is not None else cell_b)
-            else:
-                # Text consensus: use the one with higher confidence
-                consensus_cells.append(cell_a if conf_a > conf_b else cell_b)
+        for cells in aligned:
+            cell = cells[0]
+            spread = max(
+                self._difference(x, y) for n, x in enumerate(cells) for y in cells[n + 1:]
+            )
+            spreads.append(spread)
+            at = (cell.row_index, cell.col_index)
+            if spread > 0.0:
+                divergent_cells.append(at)
+                readings += [
+                    self._reading(c, role, table.extracted_by, at)
+                    for c, (role, table, _) in zip(cells, sources)]
+            if spread > 0.0 and confidences.count(top) > 1:
+                settled = False
+            if spread > self.ambiguity_threshold or (spread > 0.0 and not settled):
+                consensus_cells.append(cell.model_copy(update={
+                    "value": "", "value_type": "empty", "numeric_value": None,
+                    "confidence": 0.0}))
+                continue
+            if spread > 0.0:
+                cell = cells[confidences.index(top)]
+            number = self._number(cell)
+            consensus_cells.append(cell.model_copy(update={
+                "row_index": at[0], "col_index": at[1],
+                "numeric_value": None if number is None else float(number)}))
         
-        # Construct consensus table
+        if not consensus_cells:
+            return None, None, [], [], True
         consensus_table = StructuredTable(
             table_id=table_a.table_id,
             page_number=table_a.page_number,
             cells=consensus_cells,
-            num_rows=max(c.row_index for c in consensus_cells) + 1 if consensus_cells else 0,
-            num_cols=max(c.col_index for c in consensus_cells) + 1 if consensus_cells else 0,
+            num_rows=max(c.row_index for c in consensus_cells) + 1,
+            num_cols=max(c.col_index for c in consensus_cells) + 1,
             table_bbox=table_a.table_bbox,
             table_type=table_a.table_type,
             extracted_by="consensus_cascade"
         )
-        
-        global_uncertainty = float(np.mean(uncertainties)) if uncertainties else 0.0
-        
-        return consensus_table, global_uncertainty, divergent_cells
+        return consensus_table, max(spreads), divergent_cells, readings, settled
     
     def _align_three_models(
         self,
@@ -309,90 +412,4 @@ class ConsensusExtractor:
                 aligned_triples.append((cell_a, cell_b, cell_c))
         
         return aligned_triples
-    
-    def _compute_consensus_three(
-        self,
-        aligned_triples: list[tuple[TableCell, TableCell, TableCell]],
-        table_a: StructuredTable,
-        conf_a: float,
-        conf_b: float,
-        conf_c: float
-    ) -> tuple[StructuredTable, float, list[tuple[int, int]]]:
-        """
-        Three-way weighted consensus.
-        """
-        consensus_cells = []
-        divergent_cells = []
-        uncertainties = []
-        
-        for cell_a, cell_b, cell_c in aligned_triples:
-            if all(c.value_type in ("number", "currency") for c in [cell_a, cell_b, cell_c]):
-                val_a = cell_a.parse_numeric()
-                val_b = cell_b.parse_numeric()
-                val_c = cell_c.parse_numeric()
-                
-                if all(v is not None for v in [val_a, val_b, val_c]):
-                    # Weighted mean
-                    total_conf = conf_a + conf_b + conf_c
-                    consensus_val = (conf_a * val_a + conf_b * val_b + conf_c * val_c) / total_conf
-                    
-                    # Uncertainty
-                    variance = (
-                        conf_a * (val_a - consensus_val)**2 +
-                        conf_b * (val_b - consensus_val)**2 +
-                        conf_c * (val_c - consensus_val)**2
-                    ) / total_conf
-                    uncertainty = np.sqrt(variance)
-                    
-                    relative_uncertainty = uncertainty / (abs(consensus_val) + 1e-6)
-                    
-                    if relative_uncertainty > self.ambiguity_threshold:
-                        divergent_cells.append((cell_a.row_index, cell_a.col_index))
-                    
-                    uncertainties.append(uncertainty)
-                    
-                    consensus_bbox = BoundingBox(
-                        x1=(cell_a.bbox.x1 + cell_b.bbox.x1 + cell_c.bbox.x1) / 3,
-                        y1=(cell_a.bbox.y1 + cell_b.bbox.y1 + cell_c.bbox.y1) / 3,
-                        x2=(cell_a.bbox.x2 + cell_b.bbox.x2 + cell_c.bbox.x2) / 3,
-                        y2=(cell_a.bbox.y2 + cell_b.bbox.y2 + cell_c.bbox.y2) / 3
-                    )
-                    
-                    consensus_cells.append(TableCell(
-                        row_index=cell_a.row_index,
-                        col_index=cell_a.col_index,
-                        value=str(consensus_val),
-                        value_type="number",
-                        numeric_value=consensus_val,
-                        confidence=total_conf / 3,
-                        bbox=consensus_bbox,
-                        is_header=cell_a.is_header
-                    ))
-                else:
-                    # Unparseable value: keep the most confident cell
-                    consensus_cells.append(max(
-                        ((cell_a, conf_a), (cell_b, conf_b), (cell_c, conf_c)),
-                        key=lambda pair: pair[1]
-                    )[0])
-            else:
-                # Text consensus: use the one with highest confidence
-                consensus_cells.append(max(
-                    ((cell_a, conf_a), (cell_b, conf_b), (cell_c, conf_c)),
-                    key=lambda pair: pair[1]
-                )[0])
-        
-        consensus_table = StructuredTable(
-            table_id=table_a.table_id,
-            page_number=table_a.page_number,
-            cells=consensus_cells,
-            num_rows=max(c.row_index for c in consensus_cells) + 1 if consensus_cells else 0,
-            num_cols=max(c.col_index for c in consensus_cells) + 1 if consensus_cells else 0,
-            table_bbox=table_a.table_bbox,
-            table_type=table_a.table_type,
-            extracted_by="consensus_cascade_3way"
-        )
-        
-        global_uncertainty = float(np.mean(uncertainties)) if uncertainties else 0.0
-        
-        return consensus_table, global_uncertainty, divergent_cells
 # --8<-- [end:lst-9.3]

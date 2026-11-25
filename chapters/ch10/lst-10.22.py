@@ -1,5 +1,5 @@
 # --8<-- [start:lst-10.22]
-# architecting_intelligence/ch09/community_detector.py
+# architecting_intelligence/ch10/community_detector.py
 from typing import Protocol
 from pydantic import BaseModel, Field
 

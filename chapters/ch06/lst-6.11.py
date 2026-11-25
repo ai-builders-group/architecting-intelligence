@@ -1,6 +1,7 @@
 # --8<-- [start:lst-6.11]
 # architecting-intelligence/src/06_temporal/llm_activity_production.py
 from temporalio import activity, workflow
+from temporalio.common import RetryPolicy
 from temporalio.exceptions import ApplicationError
 from pydantic import BaseModel, Field
 from openai import AsyncOpenAI, RateLimitError, APITimeoutError
@@ -122,7 +123,7 @@ class ContentModerationWorkflow:
                 max_tokens=10
             ),
             start_to_close_timeout=timedelta(seconds=30),
-            retry_policy=workflow.RetryPolicy(
+            retry_policy=RetryPolicy(
                 initial_interval=timedelta(seconds=1),
                 maximum_interval=timedelta(seconds=10),
                 maximum_attempts=5,

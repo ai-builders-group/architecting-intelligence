@@ -49,7 +49,7 @@ class LightweightTriageClassifier:
                                std=[0.229, 0.224, 0.225])
         ])
         
-        # Learned weights for composite scoring (calibrated on validation set)
+        # Hand-set weights for composite scoring (example values, not calibrated here)
         self.weights = {
             "tables": 3.0,
             "charts": 2.0,
@@ -90,7 +90,7 @@ class LightweightTriageClassifier:
         """
         score = complexity.complexity_score
         
-        # Calibrated thresholds from Chapter 3
+        # Example thresholds (set your own from your data)
         if score < 2.5:
             return PageRoute(
                 pipeline="fast_ocr",
@@ -124,7 +124,7 @@ class LightweightTriageClassifier:
             logits = self.model(img_tensor)
             probs = torch.sigmoid(logits).cpu().numpy()[0]
         
-        # Binary thresholds (calibrated to favor false positives for safety)
+        # Example binary thresholds (low, so they favor false positives)
         has_tables = probs[0] > 0.3
         has_charts = probs[1] > 0.3
         
@@ -136,14 +136,14 @@ class LightweightTriageClassifier:
         """
         gray = np.array(image.convert('L'))
         
-        # Sobel edge detection
+        # First differences (a simple edge measure, not Sobel)
         gradient_x = np.abs(np.diff(gray, axis=1))
         gradient_y = np.abs(np.diff(gray, axis=0))
         
         # Text regions have moderate gradient variance
         variance = np.var(gradient_x) + np.var(gradient_y)
         
-        # Normalize to [0, 1] (calibrated on validation set)
+        # Normalize to [0, 1] (10000 is an example constant)
         normalized = min(variance / 10000.0, 1.0)
         return normalized
     

@@ -67,7 +67,7 @@ def test_titles_run_command_and_empty_chapters(toy_repo: Path) -> None:
     assert "- **Chapter:** 04 Toys" in page and "- **Run:** `python chapters/ch04/one.py`" in page
     assert "**Run:**" not in (toy_repo / "lst/lst-4.4.md").read_text()  # a sketch has no run command
     listing = (toy_repo / "LISTINGS.md").read_text()
-    assert "| 03 Earlier | No code listings in this chapter | | |" in listing
+    assert "| 03 Earlier | No listing for this chapter in this repository | | |" in listing
     assert listing.index("03 Earlier") < listing.index("04 Toys") < listing.index("05 More toys")
     meta.write_text("id\ttitle\twhat\n" + "\n".join(rows[:-1]) + "\n")
     with pytest.raises(ValueError):
@@ -81,7 +81,7 @@ def test_numbers_only_chapters(toy_repo: Path) -> None:
     chapters = toy_repo / "chapters.tsv"
     chapters.write_text("chapter\ttitle\n03\t\n04\t\n05\t\n")
     generate(toy_repo / "inventory.tsv", toy_repo, meta, chapters)
-    assert "| 03 | No code listings in this chapter | | |" in (toy_repo / "LISTINGS.md").read_text()
+    assert "| 03 | No listing for this chapter in this repository | | |" in (toy_repo / "LISTINGS.md").read_text()
     assert "- **Chapter:** 04\n" in (toy_repo / "lst/lst-4.1.md").read_text()
 
 

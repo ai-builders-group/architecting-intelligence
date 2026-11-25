@@ -8,7 +8,7 @@ class Critique(BaseModel):
     """
     A single critique in the Reflexion loop.
     """
-    attempt: int = Field(description="Retry number (1-indexed).")
+    attempt: int = Field(description="Zero-based number of the attempt that failed.")
     generated_output: str = Field(description="The model's output for this attempt.")
     evaluation_result: str = Field(description="Pass/Fail + error message.")
     reflection: str = Field(description="The Critic's analysis of the failure.")

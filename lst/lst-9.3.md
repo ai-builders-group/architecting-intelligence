@@ -1,6 +1,6 @@
 # Cascaded table extraction consensus (lst-9.3)
 
-Aligns extracted cells spatially, computes weighted consensus, and requests another model when alignment, verification, or confidence gates fail.
+Aligns extracted cells spatially, keeps one model's reading per cell or empties the cell, and requests another model when alignment, verification, or confidence gates fail.
 
 - **Chapter:** 09
 - **Class:** Needs earlier listing lst-9.2

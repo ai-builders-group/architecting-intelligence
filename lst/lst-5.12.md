@@ -1,6 +1,6 @@
 # Generation using prior critique context (lst-5.12)
 
-Builds a generation prompt from the task and previous critiques, calls a model, and updates attempts, output, tokens, and cost.
+Builds a generation prompt from the task and previous critiques, calls a model, and updates output, tokens, and cost.
 
 - **Chapter:** 05
 - **Class:** Needs service llm-api-key

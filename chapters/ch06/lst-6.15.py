@@ -16,7 +16,7 @@ async def book_flight(args: dict) -> FlightBooking:
     """
     Forward transaction: Book a flight.
     
-    Idempotent: Uses deterministic idempotency key based on activity ID.
+    Idempotent: Uses a deterministic idempotency key built from the request's arguments.
     """
     # Generate idempotency key
     idempotency_key = hashlib.sha256(

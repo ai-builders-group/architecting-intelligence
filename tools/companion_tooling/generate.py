@@ -132,7 +132,10 @@ def generate(
     sets = requirement_sets(repo)
     listed = {row.chapter for row in rows}
     for chapter in sorted(set(names) - listed, key=int):
-        empty = f"| {f'{chapter} {names[chapter][0]}'.strip()} | No code listings in this chapter |"
+        empty = (
+            f"| {f'{chapter} {names[chapter][0]}'.strip()} "
+            "| No listing for this chapter in this repository |"
+        )
         table.append(empty + (" |" if info else "") + " |")
     for row in rows:
         if not local_path(repo, row.full_path).is_file():

@@ -31,7 +31,7 @@ lst-5.8	Reflection-enhanced agent state	Defines thought steps and agent state fo
 lst-5.9	Structured critique for agent cycles	Uses a structured model critique to update the latest thought, token and cost totals, and completion or retry state.
 lst-5.10	ReAct graph with bounded retries	Builds and invokes a LangGraph loop with stub nodes, critique-driven completion, retry routing, and a human-escalation branch.
 lst-5.11	Reflection state and critique memory	Defines reflection-loop state with attempt counts, cumulative critiques, a validated result, a human-review flag, and resource totals.
-lst-5.12	Generation using prior critique context	Builds a generation prompt from the task and previous critiques, calls a model, and updates attempts, output, tokens, and cost.
+lst-5.12	Generation using prior critique context	Builds a generation prompt from the task and previous critiques, calls a model, and updates output, tokens, and cost.
 lst-5.13	Syntax and semantic output evaluation	Checks requested JSON syntax before model-based semantic evaluation, returning critiques and state updates for failures or successful validation.
 lst-5.14	Reflection termination and escalation	Routes reflection state to output, generation, or a dead-letter branch, whose node sets the human-review flag.
 lst-5.15	Reflection graph with critique feedback	Builds a LangGraph generation-and-evaluation loop using stub nodes, accumulated critiques, retry limits, and human escalation.
@@ -71,7 +71,7 @@ lst-7.27	Post hoc human audit sampling	Executes tools immediately and samples re
 lst-7.28	Coalesced approval for uncertain steps	Outlines staging a plan, batching uncertain steps for review, and committing only after approval or when no escalation is needed.
 lst-9.1	Visual page complexity routing	Combines a vision classifier with text density and column heuristics to route pages among OCR and vision extraction pipelines.
 lst-9.2	Spatial table extraction schemas	Defines page, table, cell, and bounding box models with numeric parsing, spatial matching, and total verification methods.
-lst-9.3	Cascaded table extraction consensus	Aligns extracted cells spatially, computes weighted consensus, and requests another model when alignment, verification, or confidence gates fail.
+lst-9.3	Cascaded table extraction consensus	Aligns extracted cells spatially, keeps one model's reading per cell or empties the cell, and requests another model when alignment, verification, or confidence gates fail.
 lst-9.4	Table arithmetic verification and escalation	Checks table totals, requests correction for discrepancies, and escalates extraction when verification fails or the cascade used a tiebreaker.
 lst-9.5	Image quality confidence calibration	Measures image quality, applies confidence penalties, and optionally calibrates adjusted scores using logistic or isotonic regression.
 lst-9.7	Adaptive semantic text splitting	Splits at local minima in sentence embedding similarity and applies recursive splitting when estimated chunk size exceeds a limit.

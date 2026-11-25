@@ -201,7 +201,7 @@ class HybridRetriever:
         CAVEAT: Postgres ts_rank is NOT true BM25—it lacks document-length normalization.
         For production BM25, consider Elasticsearch, Meilisearch, or Typesense.
         
-        CALIBRATION: The sparse_min_score threshold (default 5.0) is corpus-dependent.
+        CALIBRATION: The sparse_min_score threshold (default 0.05 on the ts_rank scale) is corpus-dependent.
         It should be derived from a calibration run (see ADR-10.3b).
         """
         filter_clause = self._build_filter_clause(filters)
@@ -221,12 +221,12 @@ class HybridRetriever:
             SELECT 
                 chunk_id,
                 parent_id,
-                ts_rank(content_tsv, plainto_tsquery('english', $1)) AS bm25_score
+                ts_rank(content_tsv, plainto_tsquery('english', $1)) AS fts_rank
             FROM child_chunks
             WHERE content_tsv @@ plainto_tsquery('english', $1)
             {score_filter}
             {filter_clause}
-            ORDER BY bm25_score DESC
+            ORDER BY fts_rank DESC
             LIMIT $2
         """
         
@@ -237,7 +237,7 @@ class HybridRetriever:
             RankedResult(
                 chunk_id=row["chunk_id"],
                 rank=idx + 1,
-                score=row["bm25_score"],
+                score=row["fts_rank"],
                 source=RetrievalSource.SPARSE,
                 parent_id=row["parent_id"],
             )
