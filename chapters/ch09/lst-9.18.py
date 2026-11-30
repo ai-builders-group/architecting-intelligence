@@ -37,7 +37,7 @@ class RelevanceCalibrator:
             relevance_labels: Binary labels (1=relevant, 0=not relevant)
         """
         if self.method == "platt":
-            # Platt form: one calibrator for the chapter, see lst-9.29
+            # Platt form: one calibrator for the chapter, see lst-9.33
             # Transform similarities to "logits" (unbounded scale)
             # Using arctan to map [-1, 1] -> [-π/2, π/2]
             logits = np.arctan(raw_similarities) * 2  # Scale to ~[-π, π]

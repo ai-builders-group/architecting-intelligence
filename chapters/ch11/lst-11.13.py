@@ -4,8 +4,6 @@ from __future__ import annotations
 import faiss
 import numpy as np
 from datetime import datetime, UTC, timedelta
-from collections import deque
-from typing import Deque
 import threading
 import hashlib
 import json
@@ -26,8 +24,10 @@ class HotBuffer:
         # HNSW index (Hierarchical Navigable Small World)
         self.index = faiss.IndexHNSWFlat(dimension, 32)  # 32 = M parameter
         
-        # Metadata storage (parallel to index)
-        self.events: Deque[EventSignal] = deque(maxlen=max_size)
+        # Metadata storage: position i holds the event for index row i.
+        # IndexHNSWFlat has no remove_ids, so every eviction rebuilds the index
+        # from the kept events to keep the two aligned.
+        self.events: list[EventSignal] = []
         
         # Deduplication cache (content hash -> event_id)
         self.seen_hashes: dict[str, str] = {}
@@ -53,6 +53,10 @@ class HotBuffer:
             
             # Evict stale events (older than TTL)
             self._evict_stale()
+
+            # Full: drop the oldest tenth in one rebuild, so rebuilds stay rare
+            if len(self.events) >= self.max_size:
+                self._rebuild(self.events[max(1, self.max_size // 10):])
             
             # Add to HNSW index
             vector = np.array([event.embedding], dtype=np.float32)
@@ -72,6 +76,8 @@ class HotBuffer:
     ) -> list[tuple[EventSignal, float]]:
         """Retrieve top-k events by similarity, optionally filtered by time."""
         with self.lock:
+            if not self.events:
+                return []
             query_vector = np.array([query_embedding], dtype=np.float32)
             
             # HNSW search (returns distances and indices)
@@ -90,6 +96,10 @@ class HotBuffer:
                     continue
                 
                 event = self.events[idx]
+
+                # Stale events can sit in the index until the next rebuild
+                if event.timestamp < datetime.now(UTC) - self.ttl:
+                    continue
                 
                 # Time filter
                 if cutoff_time and event.timestamp < cutoff_time:
@@ -105,13 +115,24 @@ class HotBuffer:
             return results
     
     def _evict_stale(self) -> None:
-        """Remove events older than TTL."""
+        """Drop events older than the TTL once they are a tenth of the buffer.
+
+        Until then, search() skips them; batching keeps rebuilds rare.
+        """
         cutoff = datetime.now(UTC) - self.ttl
-        
-        while self.events and self.events[0].timestamp < cutoff:
-            evicted = self.events.popleft()
-            # Remove from dedup cache
-            content_hash = evicted.content_hash()
-            self.seen_hashes.pop(content_hash, None)
-            # Note: Faiss does not support deletion; we rely on max_size eviction
+        keep = [e for e in self.events if e.timestamp >= cutoff]
+        stale = len(self.events) - len(keep)
+        if stale and stale >= max(1, len(self.events) // 10):
+            self._rebuild(keep)
+
+    def _rebuild(self, keep: list[EventSignal]) -> None:
+        """Build a fresh index from the kept events, in order."""
+        kept = {e.content_hash() for e in keep}
+        for e in self.events:
+            if e.content_hash() not in kept:
+                self.seen_hashes.pop(e.content_hash(), None)
+        self.index = faiss.IndexHNSWFlat(self.dimension, 32)
+        if keep:
+            self.index.add(np.array([e.embedding for e in keep], dtype=np.float32))
+        self.events = list(keep)
 # --8<-- [end:lst-11.13]
