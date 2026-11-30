@@ -30,7 +30,7 @@ async def execute_with_approval(
     
     # Phase 3: Execute approved plan
     for step in proposal.steps:
-        if not before_matches(step, state):
+        if not before_matches(step, state):  # passed-in state; not re-read
             raise StateConflict(409, "State changed since approval")
         state = await execute_step(step, state)
     

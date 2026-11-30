@@ -26,7 +26,8 @@ class Step(BaseModel, frozen=True):
     args: dict[str, Any]
 
 class Proposal(BaseModel):
-    """An atomic, immutable agent proposal requiring human approval."""
+    """A proposal whose fields cannot be reassigned; a dict inside a step
+    (its args) can still be changed in place."""
     model_config = ConfigDict(frozen=True)
     
     proposal_id: str = Field(description="Unique identifier (UUID)")

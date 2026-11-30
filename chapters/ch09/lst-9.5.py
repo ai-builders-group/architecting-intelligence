@@ -34,27 +34,31 @@ class ConfidenceCalibrator:
     
     def train_calibration(
         self,
-        raw_confidences: np.ndarray,
+        adjusted_confidences: np.ndarray,
         ground_truth_labels: np.ndarray
     ):
         """
         Trains the calibration model on a validation set.
         
         Args:
-            raw_confidences: Model-reported confidence scores [0, 1]
+            adjusted_confidences: Confidence scores after the same quality
+                penalties and clipping that calibrate_confidence applies [0, 1]
             ground_truth_labels: Binary labels (1 = correct, 0 = incorrect)
         """
+        # Same clip as calibrate_confidence, so fit and apply see the same values
+        adjusted_confidences = np.clip(adjusted_confidences, 1e-6, 1 - 1e-6)
         if self.calibration_method == "platt":
             # Platt Scaling: fit logistic regression to map logits to probabilities
             self.calibration_model = LogisticRegression()
             # Convert confidences to logits
-            logits = np.log(raw_confidences / (1 - raw_confidences + 1e-10))
+            logits = np.log(
+                adjusted_confidences / (1 - adjusted_confidences + 1e-10))
             self.calibration_model.fit(logits.reshape(-1, 1), ground_truth_labels)
         
         elif self.calibration_method == "isotonic":
             # Isotonic Regression: non-parametric calibration
             self.calibration_model = IsotonicRegression(out_of_bounds="clip")
-            self.calibration_model.fit(raw_confidences, ground_truth_labels)
+            self.calibration_model.fit(adjusted_confidences, ground_truth_labels)
         
         self.is_trained = True
     

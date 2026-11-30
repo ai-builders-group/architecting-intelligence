@@ -1,5 +1,6 @@
 -r core.txt
 torch>=2.3
 torchvision>=0.18
+safetensors>=0.4
 transformers>=4.44
 sentence-transformers>=3.0

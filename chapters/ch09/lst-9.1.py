@@ -3,7 +3,9 @@
 from pydantic import BaseModel, Field
 from typing import Literal
 import torch
+import torchvision.models as models
 import torchvision.transforms as transforms
+from safetensors.torch import load_file
 from PIL import Image
 import numpy as np
 
@@ -30,15 +32,18 @@ class LightweightTriageClassifier:
     Vision-only page complexity classifier using image processing heuristics.
     Operates in <20ms on CPU, <5ms on GPU.
     
-    Architecture: EfficientNet-B0 (5.3M params) fine-tuned on DocBank dataset
-    for binary classification: {simple_prose, complex_layout}.
+    Architecture: EfficientNet-B0 (5.3M params) fine-tuned on DocBank dataset.
+    Two independent sigmoid outputs: whether the page has tables (has_tables)
+    and whether it has charts (has_charts).
     """
     
-    def __init__(self, model_path: str = "models/efficientnet_triage.pt"):
+    def __init__(self, model_path: str = "models/efficientnet_triage.safetensors"):
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         
-        # Load lightweight CNN classifier
-        self.model = torch.jit.load(model_path, map_location=self.device)
+        # Build EfficientNet-B0 with two outputs (tables, charts), then load safetensors weights
+        self.model = models.efficientnet_b0(weights=None, num_classes=2)
+        self.model.load_state_dict(load_file(model_path))
+        self.model.to(self.device)
         self.model.eval()
         
         # Image preprocessing pipeline
@@ -109,7 +114,7 @@ class LightweightTriageClassifier:
             return PageRoute(
                 pipeline="vlm_ensemble",
                 reasoning="High complexity (financial/tabular with precision requirement)",
-                estimated_cost=0.00374,  # Optimistic cascade (70% cheap only)
+                estimated_cost=0.0079,  # Cascade: 2 cheap reads + 0.30 tiebreak share of VLM
                 estimated_latency=2.5
             )
     
@@ -137,6 +142,8 @@ class LightweightTriageClassifier:
         gray = np.array(image.convert('L'))
         
         # First differences (a simple edge measure, not Sobel)
+        # Cast first so uint8 differences cannot wrap around
+        gray = gray.astype(np.int16)
         gradient_x = np.abs(np.diff(gray, axis=1))
         gradient_y = np.abs(np.diff(gray, axis=0))
         
