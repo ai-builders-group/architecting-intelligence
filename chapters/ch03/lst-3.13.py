@@ -183,7 +183,7 @@ class VerificationResult(BaseModel):
     @classmethod
     def structural_penalty(cls, error_context: str) -> "VerificationResult":
         """
-        Fallback factory for verifier hallucination or parse failure.
+        Fallback factory for a structurally invalid verdict or parse failure.
 
         Returns a penalized-but-non-zero score (0.1) to avoid NaN propagation
         in aggregation. A score of 0.0 would collapse Best-of-N selection

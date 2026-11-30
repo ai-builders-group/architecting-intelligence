@@ -499,7 +499,7 @@ class ReasoningEngine:
           1. Call the verifier with a JSON-schema-constrained prompt.
           2. Parse the response into VerificationResult via Pydantic.
           3. On ANY failure (malformed JSON, ValidationError, network error,
-             verifier hallucination), return
+             structurally invalid verdict), return
              VerificationResult.structural_penalty().
              This ensures the engine never propagates raw verifier output
              upstream.
