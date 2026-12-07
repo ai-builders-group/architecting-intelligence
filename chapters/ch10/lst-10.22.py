@@ -9,7 +9,7 @@ class CommunityResult(BaseModel):
     modularity: float
 
 async def run_leiden_gds(
-    driver, graph_name: str = "knowledge_graph") -> list[CommunityResult]:
+    driver, graph_name: str = "knowledge_graph") -> CommunityResult:
     """
     Execute Leiden algorithm inside the Neo4j GDS kernel.
     Do NOT pull the graph into Python memory.

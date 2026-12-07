@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 import hashlib
 import json
-EntityType = Literal["PERSON", "ORGANIZATION", "LOCATION", "DATE", "TECHNOLOGY"]
+EntityType = Literal["PERSON", "ORGANIZATION", "LOCATION", "TECHNOLOGY"]
 RelationType = Literal["WORKS_AT", "FOUNDED", "ACQUIRED", "LOCATED_IN",
                        "REPORTED_BY", "LEADS_TO", "CONFLICTS_WITH"]
 class TripleWrite(BaseModel):
