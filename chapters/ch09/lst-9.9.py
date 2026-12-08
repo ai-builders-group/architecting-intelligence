@@ -68,7 +68,7 @@ class MemorySafeLateChunker:
             # Quadratic attention: stores full attention matrix
             attention_mb = (num_tokens ** 2 * 4) / (1024 ** 2)
         
-        # Total VRAM = Base Load + Activations + Buffer
+        # Total VRAM = (Base Load + Activations) * Buffer
         total_vram = (self.model_base_load_mb + attention_mb) * self.buffer_factor
         
         return total_vram
