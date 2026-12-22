@@ -1,6 +1,6 @@
 # Document summaries prepended for embeddings (lst-9.8)
 
-Generates a document summary, prepends it when embedding each chunk, and stores the original chunk text separately.
+Generates a document summary, prepends it when embedding each chunk, stores the original text separately, and builds chunk IDs from the tenant, document, and text.
 
 - **Chapter:** 09
 - **Class:** Needs service llm-api-key

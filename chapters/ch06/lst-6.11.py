@@ -4,18 +4,20 @@ from temporalio import activity, workflow
 from temporalio.common import RetryPolicy
 from temporalio.exceptions import ApplicationError
 from pydantic import BaseModel, Field
-from openai import AsyncOpenAI, RateLimitError, APITimeoutError
+
+with workflow.unsafe.imports_passed_through():
+    from openai import AsyncOpenAI, RateLimitError, APITimeoutError
+    import structlog
 from typing import Literal
 from datetime import timedelta
 import hashlib
-import structlog
 
 logger = structlog.get_logger()
 
 class LLMRequest(BaseModel):
     """Strict schema for LLM activity input."""
     prompt: str = Field(min_length=1, max_length=100_000)
-    model: Literal["gpt-4o", "gpt-4o-mini", "o1-preview"]
+    model: Literal["gpt-6-sol", "gpt-6-luna"]
     temperature: float = Field(ge=0.0, le=2.0, default=0.0)
     max_tokens: int = Field(ge=1, le=16_000, default=4096)
 
@@ -24,7 +26,7 @@ class LLMResponse(BaseModel):
     content: str
     token_count: int
     finish_reason: Literal["stop", "length", "content_filter"]
-    model_version: str  # e.g., "gpt-4o-2024-08-06"
+    model_version: str  # e.g., "gpt-6-luna"
 
 @activity.defn
 async def invoke_llm_with_retry(request: LLMRequest) -> LLMResponse:
@@ -62,8 +64,9 @@ async def invoke_llm_with_retry(request: LLMRequest) -> LLMResponse:
         response = await client.chat.completions.create(
             model=request.model,
             messages=[{"role": "user", "content": request.prompt}],
+            reasoning_effort="none",
             temperature=request.temperature,
-            max_tokens=request.max_tokens,
+            max_completion_tokens=request.max_tokens,
             # Deduplicates only if the provider honors this header; verify, else
             # dedup in your own store (this narrows the window, it
             # does not close it)
@@ -117,9 +120,10 @@ class ContentModerationWorkflow:
         moderation_result = await workflow.execute_activity(
             invoke_llm_with_retry,
             LLMRequest(
-                prompt=f"Classify this content as safe/unsafe: {user_content}",
-                model="gpt-4o-mini",  # Cheap model for simple classification
-                temperature=0.0,  # Deterministic
+                prompt=("Classify this content. Answer with one word, "
+                        f"safe or unsafe: {user_content}"),
+                model="gpt-6-luna",  # Cheap model for simple classification
+                temperature=0.0,  # Low variance
                 max_tokens=10
             ),
             start_to_close_timeout=timedelta(seconds=30),
@@ -131,9 +135,10 @@ class ContentModerationWorkflow:
             )
         )
         
-        # Deterministic decision based on LLM output
-        if "unsafe" in moderation_result.content.lower():
-            return "BLOCKED"
-        else:
+        # Approve only a complete, clear "safe". A refusal, an empty or cut-off
+        # reply and anything else are blocked.
+        answer = moderation_result.content.strip().rstrip(".").lower()
+        if moderation_result.finish_reason == "stop" and answer == "safe":
             return "APPROVED"
+        return "BLOCKED"
 # --8<-- [end:lst-6.11]

@@ -9,7 +9,7 @@ from chromadb.config import Settings
 class RetrievalWindow(BaseModel):
     """Configuration for temporal envelope retrieval."""
     before_messages: int = Field(
-        default=2, 
+        default=2, ge=1,  # [-0:] would return the whole list
         description="Messages to include before the match"
     )
     after_messages: int = Field(
@@ -56,9 +56,12 @@ class VirtualMemoryPinned:
     def __init__(
         self, 
         collection_name: str = "conversation_archive",
-        window_config: RetrievalWindow = RetrievalWindow()
+        window_config: RetrievalWindow = RetrievalWindow(),
+        path: str = "./conversation_archive",  # must survive a restart
     ):
-        self.client = chromadb.Client(Settings(anonymized_telemetry=False))
+        # chromadb.Client would keep the archive in memory and lose it on exit
+        self.client = chromadb.PersistentClient(
+            path=path, settings=Settings(anonymized_telemetry=False))
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"}
@@ -69,35 +72,50 @@ class VirtualMemoryPinned:
         self, 
         messages: List[Message],
         tenant_id: str,
+        user_id: str,
         conversation_id: str,
         segment_id: str | None = None
-    ) -> None:
+    ) -> List[str]:
         """
         Archive messages to long-term storage.
         
         Stores turn_number and temporal metadata for envelope retrieval.
+        messages may come in any order: lst-9.43 returns evicted ones by score.
+        A message that is already archived is skipped, so paged-in ones may come too.
+        Returns the IDs that are now in the archive: delete only these originals. A
+        message without an embedding is not archived, and its ID is missing here.
         """
         documents = []
         embeddings = []
         metadatas = []
         ids = []
         
-        for i, msg in enumerate(messages):
-            if msg.embedding is None:
+        # Continue the numbering of earlier page_out calls for this conversation
+        archived = self.collection.get(
+            where={"$and": [{"tenant_id": tenant_id},
+                            {"user_id": user_id},
+                            {"conversation_id": conversation_id}]}, include=["metadatas"])
+        start = max((m["turn_number"] for m in archived["metadatas"]), default=-1) + 1
+        for i, msg in enumerate(sorted(messages, key=lambda m: m.timestamp), start):
+            archive_id = repr((tenant_id, user_id, conversation_id, msg.id))  # can't run together
+            if msg.embedding is None or archive_id in archived["ids"] + ids:
                 continue
             
             documents.append(msg.content)
             embeddings.append(msg.embedding)
             metadatas.append({
                 "tenant_id": tenant_id,
+                "user_id": user_id,
                 "conversation_id": conversation_id,
                 "role": msg.role,
                 "timestamp": msg.timestamp.isoformat(),
-                "turn_number": i,  # Critical for envelope retrieval
+                "turn_number": i,  # Order of archiving; time comes first
+                "token_count": msg.token_count,
                 "is_authoritative": msg.is_authoritative,
-                "segment_id": segment_id or "unknown"
+                "segment_id": segment_id or "unknown",
+                "message_id": msg.id  # The message keeps its own ID when it is paged in
             })
-            ids.append(f"{conversation_id}_{msg.id}")
+            ids.append(archive_id)
         
         if documents:
             self.collection.add(
@@ -106,12 +124,16 @@ class VirtualMemoryPinned:
                 metadatas=metadatas,
                 ids=ids
             )
+        stored = set(archived["ids"]) | set(ids)
+        return [m.id for m in messages
+                if repr((tenant_id, user_id, conversation_id, m.id)) in stored]
     
     def _fetch_temporal_envelope(
         self,
         tenant_id: str,
+        user_id: str,
         conversation_id: str,
-        anchor_turn: int,
+        anchor_turn: tuple[datetime, int],
         anchor_timestamp: datetime
     ) -> tuple[List[Message], List[Message]]:
         """
@@ -126,6 +148,7 @@ class VirtualMemoryPinned:
         
         results = self.collection.get(
             where={"$and": [{"tenant_id": tenant_id},
+                            {"user_id": user_id},
                             {"conversation_id": conversation_id}]},
             include=["metadatas", "documents"]
         )
@@ -133,7 +156,8 @@ class VirtualMemoryPinned:
         if not results["documents"]:
             return [], []
         
-        # Reconstruct messages and sort by turn number
+        # Reconstruct messages and sort by turn: time, then turn_number. A later
+        # page_out can archive older messages, so turn_number alone isn't enough
         messages = []
         for i, doc in enumerate(results["documents"]):
             meta = results["metadatas"][i]
@@ -141,18 +165,18 @@ class VirtualMemoryPinned:
                 meta["timestamp"]) <= time_max):
                 continue
             messages.append((
-                meta["turn_number"],
+                (datetime.fromisoformat(meta["timestamp"]), meta["turn_number"]),
                 Message(
-                    id=results["ids"][i],
+                    id=meta["message_id"],
                     role=meta["role"],
                     content=doc,
                     timestamp=datetime.fromisoformat(meta["timestamp"]),
-                    token_count=len(doc.split()),
+                    token_count=meta["token_count"],
                     is_authoritative=meta["is_authoritative"]
                 )
             ))
         
-        messages.sort(key=lambda x: x[0])  # Sort by turn number
+        messages.sort(key=lambda x: x[0])  # Sort by turn
         
         # Split into before/after based on anchor
         before = [msg for turn, msg in messages if turn < anchor_turn][
@@ -166,7 +190,9 @@ class VirtualMemoryPinned:
         self, 
         query: str,
         tenant_id: str,
+        user_id: str,
         conversation_id: str,
+        query_embedding: List[float],
         top_k: int = 3
     ) -> List[TemporalEnvelope]:
         """
@@ -179,7 +205,9 @@ class VirtualMemoryPinned:
         Args:
             query: Current user query
             tenant_id: Tenant that owns the conversation
+            user_id: User who owns it. Take both from the verified session, never the request
             conversation_id: Conversation to search within
+            query_embedding: The query, embedded by the model that embedded the messages
             top_k: Number of anchor messages to retrieve
         
         Returns:
@@ -187,9 +215,10 @@ class VirtualMemoryPinned:
         """
         # Query the archive for anchor messages
         results = self.collection.query(
-            query_texts=[query],
+            query_embeddings=[query_embedding],
             n_results=top_k,
             where={"$and": [{"tenant_id": tenant_id},
+                            {"user_id": user_id},
                             {"conversation_id": conversation_id}]}
         )
         
@@ -203,11 +232,11 @@ class VirtualMemoryPinned:
             
             # Reconstruct anchor message
             anchor_msg = Message(
-                id=results["ids"][0][i],
+                id=meta["message_id"],
                 role=meta["role"],
                 content=doc,
                 timestamp=datetime.fromisoformat(meta["timestamp"]),
-                token_count=len(doc.split()),
+                token_count=meta["token_count"],
                 is_authoritative=meta["is_authoritative"],
                 is_pinned=True,  # Pin immediately
                 pin_turns_remaining=self.window_config.pin_duration_turns
@@ -216,8 +245,9 @@ class VirtualMemoryPinned:
             # Fetch surrounding context
             before, after = self._fetch_temporal_envelope(
                 tenant_id=tenant_id,
+                user_id=user_id,
                 conversation_id=conversation_id,
-                anchor_turn=meta["turn_number"],
+                anchor_turn=(anchor_msg.timestamp, meta["turn_number"]),
                 anchor_timestamp=anchor_msg.timestamp
             )
             
@@ -238,7 +268,7 @@ class VirtualMemoryPinned:
                 before_context=before,
                 after_context=after,
                 total_tokens=total_tokens,
-                confidence_score=results["distances"][0][i] if results["distances"] else 0.0,
+                confidence_score=max(0.0, 1 - results["distances"][0][i]) if results["distances"] else 0.0,
                 is_pinned=True,
                 pin_turns_remaining=self.window_config.pin_duration_turns
             ))

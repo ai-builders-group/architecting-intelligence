@@ -19,6 +19,8 @@ class VerificationReport(BaseModel):
     requires_reflection: bool
     requires_human: bool
 
+PLACEHOLDER = re.compile(r"\s*(?:n/?a|none|null|nil|tbd|[?\-\u2012-\u2015])?\s*", re.IGNORECASE)
+
 class TableVerifier:
     """
     Deterministic verification of table arithmetic.
@@ -42,9 +44,21 @@ class TableVerifier:
         # Detect totals row (heuristic: last row or contains keyword "total")
         totals_row = self._detect_totals_row(table)
         
+        # Row labels are text, not numbers: identified by content, never by position
+        label_cols = self._label_columns(table)
+        
+        sums_checked = 0
         if totals_row is not None:
             # Verify each column sum
             for col in range(table.num_cols):
+                if col in label_cols:
+                    continue
+                total = table.get_cell(totals_row, col)
+                if total is None or total.numeric_value is None:
+                    errors.append(f"Column {col} has no readable total in row {totals_row}")
+                    discrepancies.append((totals_row, col, 0.0))
+                    continue
+                sums_checked += 1
                 is_valid, discrepancy = table.verify_column_sum(col, totals_row)
                 
                 if not is_valid:
@@ -58,6 +72,10 @@ class TableVerifier:
         
         if totals_col is not None:
             for row in range(table.num_rows):
+                sum_cell = table.get_cell(row, totals_col)
+                if sum_cell and sum_cell.is_header and sum_cell.value_type == "text":
+                    continue  # the column's own heading, not a sum
+                sums_checked += 1
                 is_valid, discrepancy = table.verify_row_sum(row, totals_col)
                 
                 if not is_valid:
@@ -65,6 +83,10 @@ class TableVerifier:
                         f"Row {row} sum mismatch: discrepancy={discrepancy:.2f}"
                     )
                     discrepancies.append((row, totals_col, discrepancy))
+        
+        # A table that passed no sum was not cross-footed: it cannot pass
+        if sums_checked == 0:
+            errors.append("No row or column sum was checked")
         
         # A cell the sums would leave out is an error, not a zero
         for cell in table.cells:
@@ -89,27 +111,50 @@ class TableVerifier:
         )
     
     @staticmethod
-    def _unread_number(cell: TableCell) -> bool:
-        """A number cell without a finite value, or other text that looks like one."""
-        if cell.value_type in ("number", "currency"):
-            return cell.numeric_value is None or not math.isfinite(cell.numeric_value)
+    def _looks_numeric(cell: TableCell) -> bool:
+        """Text that reads as a number once currency, percent and parentheses are stripped."""
         text = "".join(
             ch for ch in cell.value if ch != "%" and unicodedata.category(ch) != "Sc"
         ).strip()
         if text.startswith("(") and text.endswith(")"):
             text = text[1:-1].strip()
-        looks_numeric = re.fullmatch(r"[+\-\u2212]?[\d,.\s_]*\d[\d,.\s_]*[+\-\u2212]?", text)
+        return bool(re.fullmatch(r"[+\-\u2212]?[\d,.\s_]*\d[\d,.\s_]*[+\-\u2212]?", text))
+    
+    @staticmethod
+    def _unread_number(cell: TableCell) -> bool:
+        """A number cell without a finite value, or other text that looks like one."""
+        if cell.value_type in ("number", "currency"):
+            return cell.numeric_value is None or not math.isfinite(cell.numeric_value)
         as_number = cell.model_copy(update={"value_type": "number"})
-        return bool(looks_numeric) and ConsensusExtractor._number(as_number) is None
+        return TableVerifier._looks_numeric(cell) and ConsensusExtractor._number(as_number) is None
+    
+    @staticmethod
+    def _label_columns(table: StructuredTable) -> set[int]:
+        """
+        Columns inferred to hold row labels: every body cell is text that does not look
+        like a number, and at least one is a word, not a placeholder such as N/A or a dash.
+        A column of placeholders is a value column with missing values, so it is checked.
+        Limit: the inference is by content alone. A value column read entirely as words
+        is taken for labels and left out of the sums; only the check that some sum ran
+        stops a table where every column was left out.
+        """
+        labels = set()
+        for col in range(table.num_cols):
+            body = [c for c in table.cells if c.col_index == col and not c.is_header]
+            if (body and all(c.value_type == "text" and not TableVerifier._looks_numeric(c)
+                             for c in body)
+                    and any(not PLACEHOLDER.fullmatch(c.value) for c in body)):
+                labels.add(col)
+        return labels
     
     def _detect_totals_row(self, table: StructuredTable) -> int | None:
         """
-        Heuristic: last row or first row containing 'total' keyword.
+        Heuristic: first body row with a 'total' keyword, else the last row.
         """
         for row in range(table.num_rows):
             for col in range(table.num_cols):
                 cell = table.get_cell(row, col)
-                if cell and "total" in cell.value.lower():
+                if cell and not cell.is_header and "total" in cell.value.lower():
                     return row
         
         # Default: last row
@@ -117,12 +162,16 @@ class TableVerifier:
     
     def _detect_totals_column(self, table: StructuredTable) -> int | None:
         """
-        Heuristic: last column or first column containing 'total' keyword.
+        Heuristic: first column whose heading contains 'total'.
+        A 'Total' row label sits in the label column and does not make it a totals column.
         """
+        label_cols = self._label_columns(table)
         for col in range(table.num_cols):
+            if col in label_cols:
+                continue
             for row in range(table.num_rows):
                 cell = table.get_cell(row, col)
-                if cell and "total" in cell.value.lower():
+                if cell and cell.is_header and "total" in cell.value.lower():
                     return col
         
         return None  # No totals column detected

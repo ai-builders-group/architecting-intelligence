@@ -1,6 +1,6 @@
 # Synthetic training data rejection sampling (lst-16.3)
 
-Generates teacher responses, scores candidates with a judge, filters by quality thresholds, and assembles a hashed distillation dataset.
+Generates teacher responses, scores candidates with a judge, filters by quality thresholds and a hard safety gate with named rejection reasons, and assembles a hashed distillation dataset.
 
 - **Chapter:** 16
 - **Class:** Runs on its own

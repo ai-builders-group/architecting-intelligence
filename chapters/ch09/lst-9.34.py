@@ -12,12 +12,16 @@ class TopicShiftConfig(BaseModel):
     """
     Configuration for topic shift detection with rate limiting.
     """
-    # Calibrated threshold from eval set
+    # A placeholder, not a measured value: calibrate it on your own eval set
     shift_threshold: float = Field(
         default=0.42,
-        description="Calibrated threshold from precision-recall analysis"
+        description="A shift if even the closest recent message is less similar than this"
     )
     min_history_size: int = 5
+    max_history_size: int = Field(
+        default=100,
+        description="The summary covers the newest messages up to this number"
+    )
     
     # Rate limiting to prevent summarization storms
     cooldown_seconds: int = Field(
@@ -28,10 +32,6 @@ class TopicShiftConfig(BaseModel):
         default=6,
         description="Maximum topic flushes per session per hour"
     )
-    
-    # Metrics from calibration
-    precision_at_threshold: float = Field(default=0.85)
-    recall_at_threshold: float = Field(default=0.78)
 
 class SummarizationRateLimiter:
     """
@@ -106,17 +106,24 @@ class TopicShiftDetector:
         self, 
         current_query: str,
         tenant_id: str,
+        user_id: str,
         session_id: str
     ) -> tuple[bool, Optional[str]]:
         """
         Detect topic shift using CACHED embeddings and trigger ASYNC summarization.
+        
+        The rate limiter's key is session_id. It must be unique across tenants;
+        if yours isn't, use (tenant_id, session_id) as the key.
+        Two calls at once for one session can both queue a job, so
+        let the queue drop duplicates.
+        Call this before you store current_query, or the query matches itself.
         
         Returns:
             (shift_detected: bool, rejection_reason: Optional[str])
         """
         # Fetch recent history with CACHED embeddings (zero API calls)
         recent_history = await self.message_store.get_history(
-            session_id=session_id,
+            tenant_id=tenant_id, user_id=user_id, session_id=session_id,
             limit=self.config.min_history_size + 1
         )
         
@@ -132,7 +139,7 @@ class TopicShiftDetector:
         
         # Extract CACHED embeddings from history (zero API calls)
         history_embeddings = np.array([
-            msg.embedding for msg in recent_history[-5:]
+            msg.embedding for msg in recent_history
             if msg.embedding
         ])
         
@@ -144,11 +151,8 @@ class TopicShiftDetector:
         history_norms = history_embeddings / (np.linalg.norm(history_embeddings, axis=1, keepdims=True) + 1e-9)
         similarities = history_norms @ current_norm
         
-        avg_history_sim = float(np.mean(similarities))
-        
-        # Topic shift score
-        previous_query_sim = similarities[-1] if len(similarities) > 0 else 1.0
-        shift_score = previous_query_sim / (avg_history_sim + 1e-6)
+        # Topic shift score: similarity to the closest recent message
+        shift_score = float(np.max(similarities))
         
         if shift_score < self.config.shift_threshold:
             # Topic shift detected - check rate limit
@@ -160,10 +164,10 @@ class TopicShiftDetector:
             
             # ASYNC: Queue background summarization job
             await self.background_queue.enqueue({
-                "job_type": "summarize_history",
+                "job_type": "summarize_history", "priority": "low",
                 "tenant_id": tenant_id, "session_id": session_id,
-                "history_ids": [msg.id for msg in recent_history],
-                "priority": "low"
+                "history_ids": await self._history_ids(
+                    tenant_id, user_id, session_id)
             })
             
             self.rate_limiter.record_summary(session_id)
@@ -171,4 +175,14 @@ class TopicShiftDetector:
             return True, None
         
         return False, None
+    
+    async def _history_ids(
+        self, tenant_id: str, user_id: str, session_id: str
+    ) -> List[str]:
+        """IDs of the whole session up to max_history_size, oldest first."""
+        history = await self.message_store.get_history(
+            tenant_id=tenant_id, user_id=user_id, session_id=session_id,
+            limit=self.config.max_history_size
+        )
+        return [msg.id for msg in reversed(history)]
 # --8<-- [end:lst-9.34]

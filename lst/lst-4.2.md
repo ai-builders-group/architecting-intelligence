@@ -4,5 +4,5 @@ Selects a predicted tier or fallback based on confidence, emits telemetry, and t
 
 - **Chapter:** 04
 - **Class:** Runs on its own
-- **Needs:** Python 3.12+
+- **Needs:** Python 3.12+; `pydantic`, `structlog` (`pip install -r requirements/core.txt`)
 - **File:** [chapters/ch04/lst-4.2.txt](../chapters/ch04/lst-4.2.txt)

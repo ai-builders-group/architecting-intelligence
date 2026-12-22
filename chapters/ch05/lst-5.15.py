@@ -8,7 +8,7 @@ from langgraph.graph import StateGraph, END
 class ReflectionState(BaseModel):
     task_description: str = ""
     attempt: int = 0
-    max_retries: int = 3
+    max_retries: int = Field(default=3, ge=1)
     validated_result: Optional[str] = None
     critiques: list[str] = Field(default_factory=list)
     requires_human: bool = False

@@ -9,7 +9,7 @@ from langgraph.graph.state import CompiledStateGraph
 class AgenticState:
     is_complete: bool = False
     retry_count: int = 0
-    max_retries: int = 3
+    max_attempts: int = 3
 
 def planner_node(state: AgenticState) -> dict:
     return {}
@@ -27,7 +27,7 @@ def critic_node(state: AgenticState) -> dict:
 def route_after_critique(state: AgenticState) -> str:
     if state.is_complete:
         return "output"
-    if state.retry_count >= state.max_retries:
+    if state.retry_count >= state.max_attempts:
         return "dlq"
     return "planner"
 

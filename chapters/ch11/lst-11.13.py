@@ -35,6 +35,13 @@ class HotBuffer:
         # Thread safety
         self.lock = threading.RLock()
     
+    @staticmethod
+    def _unit(rows: list[list[float]]) -> np.ndarray:
+        """Unit-length rows: squared L2 is then 2 - 2*cosine."""
+        m = np.asarray(rows, dtype=np.float32)
+        norms = np.linalg.norm(m, axis=1, keepdims=True)
+        return m / np.where(norms == 0, 1, norms)
+    
     def add(self, event: EventSignal) -> bool:
         """
         Add a new event to the hot buffer.
@@ -59,8 +66,7 @@ class HotBuffer:
                 self._rebuild(self.events[max(1, self.max_size // 10):])
             
             # Add to HNSW index
-            vector = np.array([event.embedding], dtype=np.float32)
-            self.index.add(vector)
+            self.index.add(self._unit([event.embedding]))
             
             # Store metadata
             self.events.append(event)
@@ -78,39 +84,45 @@ class HotBuffer:
         with self.lock:
             if not self.events:
                 return []
-            query_vector = np.array([query_embedding], dtype=np.float32)
+            query_vector = self._unit([query_embedding])
             
-            # HNSW search (returns distances and indices)
-            distances, indices = self.index.search(query_vector, min(top_k * 2, len(self.events)))
+            # Stale events can sit in the index until the next rebuild
+            now = datetime.now(UTC)
+            cutoff_time = now - self.ttl
+            if time_window_minutes:
+                cutoff_time = max(
+                    cutoff_time, now - timedelta(minutes=time_window_minutes))
             
-            # Post-filter by time window if specified
+            # Older events must not take the slots of events inside the window:
+            # widen the search until it holds every one that belongs in the top k
+            wanted = min(top_k, sum(e.timestamp >= cutoff_time for e in self.events))
+            k = min(top_k * 2, len(self.events))
             results = []
-            cutoff_time = (
-                datetime.now(UTC) - timedelta(minutes=time_window_minutes)
-                if time_window_minutes
-                else None
-            )
-            
-            for dist, idx in zip(distances[0], indices[0]):
-                if idx == -1:  # Faiss returns -1 for empty slots
-                    continue
+            while len(results) < wanted:
+                # HNSW search (returns distances and indices)
+                distances, indices = self.index.search(query_vector, k)
                 
-                event = self.events[idx]
-
-                # Stale events can sit in the index until the next rebuild
-                if event.timestamp < datetime.now(UTC) - self.ttl:
-                    continue
+                results = []
+                for dist, idx in zip(distances[0], indices[0]):
+                    if idx == -1:  # Faiss returns -1 for empty slots
+                        continue
+                    
+                    event = self.events[idx]
+                    
+                    # Time filter
+                    if event.timestamp < cutoff_time:
+                        continue
+                    
+                    # Squared L2 on unit vectors to cosine, the cold tier's scale
+                    similarity = 1 - dist / 2
+                    results.append((event, min(max(float(similarity), 0.0), 1.0)))
+                    
+                    if len(results) >= top_k:
+                        break
                 
-                # Time filter
-                if cutoff_time and event.timestamp < cutoff_time:
-                    continue
-                
-                # Convert L2 distance to similarity score (inverse)
-                similarity = 1 / (1 + dist)
-                results.append((event, similarity))
-                
-                if len(results) >= top_k:
-                    break
+                if k == len(self.events):
+                    break  # the whole buffer has been searched
+                k = min(k * 2, len(self.events))
             
             return results
     
@@ -133,6 +145,6 @@ class HotBuffer:
                 self.seen_hashes.pop(e.content_hash(), None)
         self.index = faiss.IndexHNSWFlat(self.dimension, 32)
         if keep:
-            self.index.add(np.array([e.embedding for e in keep], dtype=np.float32))
+            self.index.add(self._unit([e.embedding for e in keep]))
         self.events = list(keep)
 # --8<-- [end:lst-11.13]

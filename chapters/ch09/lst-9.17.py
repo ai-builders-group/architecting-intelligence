@@ -39,7 +39,7 @@ class ConfidenceGatedIntentExtractor:
     """
     def __init__(
         self,
-        model: str = "gpt-4o-mini",
+        model: str = "gpt-6-luna",
         confidence_threshold: float = 0.9,
         mapper: Optional[DepartmentMapper] = None
     ):
@@ -92,7 +92,7 @@ Available fields:
                                     "properties": {
                                         "field": {"type": "string", "enum": ["department", "document_date", "source_type", "author", "security_classification"]},
                                         "operator": {"type": "string", "enum": ["==", ">=", "<=", "in", "contains"]},
-                                        "value": {"type": "string"},
+                                        "value": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
                                         "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
                                         "reasoning": {"type": "string"}
                                     },
@@ -108,24 +108,35 @@ Available fields:
                     }
                 }
             },
-            max_tokens=500
+            reasoning_effort="none",  # Reasoning tokens would count against the limit
+            max_completion_tokens=500
         )
         
         # Parse response
         import json
-        result_dict = json.loads(response.choices[0].message.content)
-        
+        try:
+            return self._gate(json.loads(response.choices[0].message.content))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            # Refusal, cut-off JSON, missing field, wrong type or score out of range (API errors still raise)
+            return IntentExtractionResult(
+                query_intent=user_query, filter_strategy="none",
+                overall_confidence=0.0, fallback_to_semantic=True)
+    
+    def _gate(self, result_dict: dict) -> IntentExtractionResult:
+        """Map, parse and gate the filters the model returned."""
         # Apply department mapping
         extracted_filters = []
         for f in result_dict["extracted_filters"]:
             if f["field"] == "department":
-                canonical = self.mapper.map_to_canonical(f["value"], "2.0.0")
-                if canonical is None:
+                many = isinstance(f["value"], list)  # "in" takes a list
+                canonical = [self.mapper.map_to_canonical(d, "2.0.0")
+                             for d in (f["value"] if many else [f["value"]])]
+                if None in canonical:
                     # Unmapped department - lower confidence
                     f["confidence"] *= 0.5
                     f["reasoning"] += " (Warning: Department not in canonical taxonomy)"
                 else:
-                    f["value"] = canonical
+                    f["value"] = canonical if many else canonical[0]
             
             # Parse datetime if needed
             if f["field"] == "document_date":

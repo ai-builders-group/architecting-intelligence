@@ -2,7 +2,7 @@
 # src/08_retrieval_topology/cost_model.py
 from pydantic import BaseModel, Field
 from typing import Literal
-from datetime import datetime, UTC
+from datetime import datetime
 from enum import Enum
 
 class PricingTier(BaseModel):
@@ -13,7 +13,8 @@ class PricingTier(BaseModel):
     output_cost_per_1m: float = Field(description="USD per 1M output tokens")
     model_name: str = Field(
         description="Canonical model identifier (e.g., 'gpt-4o', 'llama-3-70b')")
-    last_updated: datetime = Field(default_factory=lambda: datetime.now(UTC), description="Pricing snapshot timestamp")
+    last_updated: datetime | None = Field(
+        default=None, description="Day you checked these prices; None = unknown")
 
 class RetrievalCost(BaseModel):
     """Fixed costs for the retrieval pipeline."""
@@ -41,18 +42,18 @@ class ContextStrategy(BaseModel):
     consistency_level: ConsistencyLevel = Field(
         default=ConsistencyLevel.EVENTUAL, description="Stale tolerance")
 
-# Example: GPT-4o pricing (2026)
-GPT4O_PRICING = PricingTier(
-    model_name="gpt-4o",
+# Made-up prices, no provider's: put in your own and date them in last_updated
+EXAMPLE_HOSTED_PRICING = PricingTier(
+    model_name="example-hosted",
     input_cost_per_1m=15.0,
     cached_cost_per_1m=1.5,
     output_cost_per_1m=60.0,
 )
 
-# Example: Llama-3-70B self-hosted (amortized)
-LLAMA3_70B_PRICING = PricingTier(
-    model_name="llama-3-70b",
-    input_cost_per_1m=2.0,  # Self-hosted GPU amortization
+# Made-up prices for a self-hosted model, with the GPU cost spread over tokens
+EXAMPLE_SELF_HOSTED_PRICING = PricingTier(
+    model_name="example-self-hosted",
+    input_cost_per_1m=2.0,
     cached_cost_per_1m=0.2,
     output_cost_per_1m=5.0,
 )

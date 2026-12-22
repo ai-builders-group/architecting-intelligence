@@ -1,15 +1,18 @@
 # --8<-- [start:lst-9.31]
 # path/to/message_store.py
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import Any, List, Optional
 from datetime import datetime, UTC
-from openai import AsyncOpenAI, OpenAI
+from openai import AsyncOpenAI, OpenAI, OpenAIError
+import logging
 import numpy as np
 
 client = OpenAI()
+logger = logging.getLogger(__name__)
 
 class Message(BaseModel):
     """A conversation message with cached embedding."""
+    id: Any = None  # The table's own key; get_history fills it in
     role: str  # "user" | "assistant"
     content: str
     embedding: List[float] = Field(default_factory=list)
@@ -52,14 +55,19 @@ class MessageStore:
         """
         Store message with embedding generated at write time.
         This is called during the agent's response cycle, NOT during retrieval.
+        
+        If the embedding call fails, the message is stored with a NULL embedding
+        and embedding_dim 0: find those rows later and embed them again.
         """
         # Generate embedding if not already present
         if not message.embedding:
-            response = await self.client.embeddings.create(
-                model=message.embedding_model,
-                input=message.content
-            )
-            message.embedding = response.data[0].embedding
+            try:
+                response = await self.client.embeddings.create(
+                    model=message.embedding_model, input=message.content)
+                message.embedding = response.data[0].embedding
+            except OpenAIError as e:  # keep the message, embed it later
+                logger.warning("message stored without embedding: %s",
+                               type(e).__name__)
         
         message.embedding_dim = len(message.embedding)
         # Persist to database with embedding
@@ -69,7 +77,7 @@ class MessageStore:
             "tenant_id": message.tenant_id,
             "user_id": message.user_id,
             "session_id": message.session_id,
-            "embedding": message.embedding,
+            "embedding": message.embedding or None,
             "embedding_model": message.embedding_model,
             "embedding_dim": message.embedding_dim,
             "model_version": message.model_version,
@@ -96,4 +104,10 @@ class MessageStore:
             tenant_id, user_id, session_id, limit
         )
         
-        return [Message(**row) for row in rows]# --8<-- [end:lst-9.31]
+        # A message whose embedding call failed has a NULL embedding
+        return [
+            Message(**{**row, "embedding": [] if row["embedding"] is None
+                       else row["embedding"]})
+            for row in rows
+        ]
+# --8<-- [end:lst-9.31]

@@ -44,7 +44,8 @@ class AdaptiveSemanticSplitter:
         """
         
         sentences = self._split_sentences(text)
-        if len(sentences) < 2:
+        # One long sentence goes on to the safety valve below
+        if len(sentences) < 2 and len(text.split()) <= self.max_tokens:
             return [SemanticChunk(
                 text=text, 
                 coherence_score=1.0, 
@@ -106,9 +107,10 @@ class AdaptiveSemanticSplitter:
                 else:
                     coherence = 1.0
                 
+                # Cosines can be negative, and rounding can put one just above 1
                 chunks.append(SemanticChunk(
                     text=chunk_text,
-                    coherence_score=float(coherence),
+                    coherence_score=float(np.clip(coherence, 0.0, 1.0)),
                     start_idx=start,
                     end_idx=end
                 ))

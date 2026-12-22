@@ -37,6 +37,10 @@ class CoPilotSupervisor:
         Returns:
             Execution result if approved, None if rejected
         """
+        # The state, not the plan, says whose run this is and who may approve
+        action_plan = {**action_plan, "tenant_id": state.tenant_id,
+                       "approver_id": state.approver_id}
+        
         # Serialize state for durable suspension
         state_snapshot = state.model_dump()
         

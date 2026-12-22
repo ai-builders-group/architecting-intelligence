@@ -64,7 +64,7 @@ class ReasoningBudget(BaseModel):
         default=32,
         ge=1,
         le=256,
-        description="Maximum number of requests one budget may launch.",
+        description="Maximum number of Reasoner requests one run may launch.",
     )
     max_tokens_per_call: int = Field(
         default=4000,
@@ -99,14 +99,14 @@ class ReasoningBudget(BaseModel):
                     "Nodes scoring below this threshold are pruned and logged.",
     )
     verifier_model: str = Field(
-        default="claude-3-5-haiku",
+        default="claude-haiku-5-5",
         description="Model used for intermediate verification and scoring. "
                     "Must support structured JSON output.",
     )
     primary_model: str = Field(
-        default="o3-mini",
-        description="Primary reasoning model. Use 'o1' for maximum quality, "
-                    "'o3-mini' for cost-latency balance.",
+        default="gpt-6-sol",
+        description="Primary reasoning model. Use 'gpt-6.3-astra' for maximum quality, "
+                    "'gpt-6-sol' for cost-latency balance.",
     )
     timeout_s: float = Field(
         default=120.0,
@@ -114,6 +114,11 @@ class ReasoningBudget(BaseModel):
         le=600.0,
         description="Hard wall-clock timeout. Connections exceeding this are "
                     "cancelled; best available result is returned.",
+    )
+    verifier_timeout_s: float = Field(
+        default=20.0,
+        gt=0.0,
+        description="Timeout on each verifier call.",
     )
     hedge_factor: float = Field(
         default=1.2,
@@ -131,7 +136,7 @@ class ReasoningBudget(BaseModel):
     @field_validator("primary_model")
     @classmethod
     def _validate_reasoning_model(cls, v: str) -> str:
-        known_reasoning_models = {"o1", "o3-mini", "o3", "deepseek-r1"}
+        known_reasoning_models = {"gpt-6.3-astra", "gpt-6-sol", "deepseek-r1"}
         if v not in known_reasoning_models:
             logger.warning(
                 "primary_model '%s' is not in the known reasoning model registry %s. "
@@ -179,6 +184,11 @@ class VerificationResult(BaseModel):
         description="True if this result was produced by the fallback handler "
                     "due to a verifier call, timeout or parse failure.",
     )
+    is_sound: bool = Field(
+        default=False,
+        description="True if every step so far is correct, finished or not. "
+                    "Tree-of-Thoughts expands such a node (L2 only).",
+    )
 
     @classmethod
     def structural_penalty(cls, error_context: str) -> "VerificationResult":
@@ -189,6 +199,10 @@ class VerificationResult(BaseModel):
         in aggregation. A score of 0.0 would collapse Best-of-N selection
         to a uniform distribution over failures.
         """
+        # The caller gets the same "no valid candidate" as for wrong answers, so
+        # this line is what tells a verifier outage apart
+        logger.warning(
+            "Verifier failed, answer not checked: %s", error_context[:100])
         return cls(
             score=0.1,
             is_valid=False,
@@ -204,7 +218,7 @@ class TraceNode(BaseModel):
     """
     node_id: str
     depth: int
-    content_hash: str  # SHA-256 of first 256 chars; avoid logging raw PII
+    content_hash: str  # SHA-256 of the content; avoid logging raw PII
     score: float
     status: NodeStatus
     parent_id: str | None = None

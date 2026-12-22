@@ -6,7 +6,7 @@ Self-Healing Ontology Pattern
 Architecture:
   - OntologyDriftDetector: MMD-based drift detection on zero-cost embeddings.
   - TraceInjectedMetaReviewer: Samples ReplayBuffer; passes concrete traces to LLM.
-  - NegativeHarness: Regression guard with closed-loop retry (max 3) + adaptive backoff.
+  - NegativeHarness: Regression guard with a closed loop (max 3 attempts) + adaptive backoff.
   - ContractUpdate: Versioned diff with rationale and approval gate.
   - OntologyVersionHeader: Durable workflow version pinning.
   - AntiCorruptionLayer: Stable application schema decoupled from living contract.
@@ -390,7 +390,7 @@ class MetaReviewRequest(BaseModel):
             f"--- Trace {i+1} (counterexample={t.is_counterexample}) ---\n"
             f"INPUT: {t.input_text[:500]}\n"
             f"MODEL OUTPUT: {t.raw_model_output[:500]}\n"
-            f"RULE VIOLATED: {t.guardrail_id}\n"
+            f"RULE CHECKED: {t.guardrail_id}\n"
             f"GUARDRAIL VERDICT: {t.guardrail_verdict}\n"
             f"HUMAN LABEL: {t.human_ground_truth or 'unlabeled'}"
             for i, t in enumerate(self.injected_traces)
@@ -412,7 +412,7 @@ DRIFT MEASUREMENT:
 RULES UNDER REVIEW:
 {rules_block}
 
-FAILING EXECUTION TRACES (top {len(self.injected_traces)} by semantic proximity to failing rules):
+EXECUTION TRACES (top {len(self.injected_traces)} by semantic proximity to the rules above):
 {traces_block}
 
 TASK:
@@ -459,6 +459,7 @@ async def trigger_meta_review(
     replay_buffer_samples: list[ExecutionTrace],
     llm_client: "LLMClientProtocol",
     top_k: int = 10,
+    regression_trace: ExecutionTrace | None = None,
 ) -> MetaReviewProposal:
     """
     Construct a trace-injected meta-review request and invoke the LLM.
@@ -474,6 +475,10 @@ async def trigger_meta_review(
             score(trace) = cosine_sim(trace.output_embedding, rule_centroid)
 
         The top-K traces by this score are the 'gradients' of the failure.
+        Only failed traces are ranked; if there are none, every trace is.
+
+        A regression_trace, the example that the last attempt re-admitted, is not
+        ranked: it always comes first and takes one of the K places.
     """
     if not replay_buffer_samples:
         raise ValueError("Cannot trigger meta-review: replay buffer is empty.")
@@ -489,8 +494,12 @@ async def trigger_meta_review(
         norm = vec / (np.linalg.norm(vec) + 1e-8)
         return float(np.dot(norm, centroid_norm))
 
-    ranked = sorted(replay_buffer_samples, key=cosine_proximity, reverse=True)
+    # MMD or label drift can be high with no failed trace: then rank every trace
+    failed = [t for t in replay_buffer_samples if t.guardrail_verdict == "fail"]
+    ranked = sorted(failed or replay_buffer_samples, key=cosine_proximity, reverse=True)
     top_traces = ranked[:top_k]
+    if regression_trace is not None:
+        top_traces = [regression_trace] + ranked[:top_k - 1]
 
     request = MetaReviewRequest(
         drift_measurement=drift_measurement,
@@ -525,16 +534,8 @@ class RegressionExample(BaseModel):
     input_text: str
     output_text: str
     rejection_reason: str
-    # Temporal decay weight: recent rejections are more relevant than stale ones
+    # Age never exempts an example: it counts until a person removes it
     recorded_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-
-    def decay_weight(self, now: datetime, half_life_days: float = 30.0) -> float:
-        """
-        Temporal decay: older regression examples are down-weighted to prevent
-        stale corpus examples from dominating the score buffer.
-        """
-        delta_days = (now - self.recorded_at.replace(tzinfo=UTC)).total_seconds() / 86400.0
-        return math.exp(-math.log(2) * delta_days / half_life_days)
 
 
 class HarnessVerdict(str, Enum):
@@ -559,7 +560,7 @@ class NegativeHarness:
         If a regression is detected, the system does NOT immediately trip
         the circuit breaker. Instead, it feeds the first_regression_example
         back to the LLM meta-reviewer as explicit negative feedback
-        (max 3 attempts). Only if all retries fail does the circuit breaker
+        (max 3 attempts in all). Only if all of them fail does the circuit breaker
         activate with exponential backoff.
 
     Behavioral Differential Testing:
@@ -574,37 +575,34 @@ class NegativeHarness:
         self,
         proposal: MetaReviewProposal,
         evaluate_rule_fn: "RuleEvaluatorProtocol",
+        active_rules: list[RuleEmbedding],
     ) -> HarnessResult:
         """
-        Evaluate each proposed rule change against the negative corpus.
-        Temporally-weighted: stale examples have reduced influence on the verdict.
+        Evaluate the contract as the proposal would leave it, changed and unchanged
+        rules together, against every example in the negative corpus.
         """
         import time
         start = time.monotonic()
-        now = datetime.now(UTC)
+
+        changed = {c.rule_id: c.new_json_schema_predicate for c in proposal.proposed_changes}
+        predicates = [changed.get(r.rule_id, r.json_schema_predicate) for r in active_rules]
 
         passed = 0
         first_regression: RegressionExample | None = None
 
         for example in self.negative_corpus:
-            weight = example.decay_weight(now)
-            if weight < 0.05:
-                # Decay below 5%: example is too stale to be authoritative
-                passed += 1
-                continue
-
-            for change in proposal.proposed_changes:
+            for predicate in predicates:
                 is_rejected = evaluate_rule_fn(
                     output=example.output_text,
-                    schema_predicate=change.new_json_schema_predicate,
+                    schema_predicate=predicate,
                 )
-                if not is_rejected:
-                    # Proposed rule would ACCEPT a previously-rejected output → regression
-                    if first_regression is None:
-                        first_regression = example
+                if is_rejected:
+                    passed += 1
                     break
             else:
-                passed += 1
+                # No rule rejects it: the contract would ACCEPT this output → regression
+                if first_regression is None:
+                    first_regression = example
 
         elapsed = (time.monotonic() - start) * 1000
         verdict = HarnessVerdict.PASS if first_regression is None else HarnessVerdict.REGRESSION_DETECTED
@@ -631,6 +629,21 @@ class ApprovalStatus(str, Enum):
     CIRCUIT_OPEN    = "circuit_open"
 
 
+# JSON Schema keywords that can only reject more when they are added. Any other
+# keyword may also accept more: properties beside additionalProperties: false,
+# prefixItems beside items, minContains: 0 beside contains.
+ONLY_TIGHTEN = frozenset({
+    "type", "enum", "const", "not", "required", "dependentRequired", "propertyNames",
+    "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+    "minLength", "maxLength", "pattern", "format", "minItems", "maxItems",
+    "uniqueItems", "minProperties", "maxProperties",
+})
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True)  # unlike ==, it tells true from 1
+
+
 class RuleDiff(BaseModel):
     """Before/after diff for a single rule modification."""
     rule_id: str
@@ -643,19 +656,19 @@ class RuleDiff(BaseModel):
     @computed_field
     @property
     def predicate_changed(self) -> bool:
-        return self.before_predicate != self.after_predicate
+        return _canonical(self.before_predicate) != _canonical(self.after_predicate)
 
     @computed_field
     @property
     def loosens_rule(self) -> bool:
         # Fail closed: only a diff that keeps every old constraint unchanged
-        # (and may add more) counts as tightening. Anything else is treated
-        # as loosening, because a changed constraint cannot be shown to be
-        # stricter here.
-        return not all(
-            key in self.after_predicate and self.after_predicate[key] == value
-            for key, value in self.before_predicate.items()
-        )
+        # and adds nothing but ONLY_TIGHTEN keywords counts as tightening.
+        # Anything else is treated as loosening, because it cannot be shown
+        # to be stricter here.
+        before = {k: _canonical(v) for k, v in self.before_predicate.items()}
+        after = {k: _canonical(v) for k, v in self.after_predicate.items()}
+        kept = before.items() <= after.items()
+        return not (kept and after.keys() - before.keys() <= ONLY_TIGHTEN)
 
 
 class ContractUpdate(BaseModel):
@@ -745,23 +758,33 @@ class OntologyCircuitBreaker(BaseModel):
     last_success_at: datetime | None = None
     t_base_seconds: float = 300.0
     t_max_seconds: float = 86400.0
+    last_probe_at: datetime | None = None
 
     @computed_field
     @property
     def cooldown_seconds(self) -> float:
-        return min(
-            self.t_base_seconds * (2 ** self.failure_count), self.t_max_seconds
-        )
+        cooldown = self.t_base_seconds
+        for _ in range(self.failure_count):
+            if cooldown >= self.t_max_seconds:
+                break  # saturated: stop doubling before the float overflows
+            cooldown *= 2
+        return min(cooldown, self.t_max_seconds)
 
     def is_open(self) -> bool:
+        """False lets one update attempt through. After a cooldown, that is the probe."""
         if self.state == CircuitState.CLOSED:
             return False
-        if self.state == CircuitState.OPEN and self.last_failure_at is not None:
-            elapsed = (datetime.now(UTC) - self.last_failure_at).total_seconds()
-            if elapsed >= self.cooldown_seconds:
-                self.state = CircuitState.HALF
-                return False
-        return self.state == CircuitState.OPEN
+        # In HALF the probe is already out. If it crashed or no person released it,
+        # nothing is recorded, so the next probe waits one more cooldown.
+        since = self.last_failure_at
+        if self.state == CircuitState.HALF and self.last_probe_at is not None:
+            since = self.last_probe_at
+        now = datetime.now(UTC)
+        if since is None or (now - since).total_seconds() < self.cooldown_seconds:
+            return True
+        self.state = CircuitState.HALF
+        self.last_probe_at = now
+        return False
 
     def record_success(self) -> None:
         self.state = CircuitState.CLOSED
@@ -899,6 +922,7 @@ class SelfHealingOrchestrator:
         rule_evaluator: RuleEvaluatorProtocol,
         circuit_breaker: OntologyCircuitBreaker,
         active_rules: list[RuleEmbedding],
+        acl: AntiCorruptionLayer,
     ) -> None:
         self.detector = detector
         self.harness = harness
@@ -906,6 +930,7 @@ class SelfHealingOrchestrator:
         self.rule_evaluator = rule_evaluator
         self.circuit_breaker = circuit_breaker
         self.active_rules = active_rules
+        self.acl = acl
         self._update_history: list[ContractUpdate] = []
 
     async def run_cycle(
@@ -916,14 +941,14 @@ class SelfHealingOrchestrator:
         """
         Execute one complete self-healing cycle.
 
-        Returns a ContractUpdate if drift was detected and a proposal was
-        generated, or None if the system is healthy or the circuit is open.
+        Returns None while drift stays below the alert threshold. Otherwise it
+        returns a ContractUpdate, whose status tells what became of the proposal.
         """
         # Stage 2: Drift Detection
         measurement = self.detector.measure(recent_traces)
 
-        if measurement.severity == DriftSeverityLevel.NOMINAL:
-            return None  # System healthy; no action required.
+        if measurement.severity != DriftSeverityLevel.CRITICAL:
+            return None  # Below the alert threshold: watch ELEVATED, repair CRITICAL.
 
         if self.circuit_breaker.is_open():
             # Circuit open: suppress modification loop.
@@ -943,7 +968,7 @@ class SelfHealingOrchestrator:
         # Identify rules implicated in the drift using semantic proximity
         implicated_rules = self._identify_implicated_rules(recent_traces)
 
-        # Stage 3: Meta-Review — closed-loop with max 3 retries
+        # Stage 3: Meta-Review — closed loop, max 3 attempts in all
         proposal: MetaReviewProposal | None = None
         harness_result: HarnessResult | None = None
         retry_count = 0
@@ -951,7 +976,7 @@ class SelfHealingOrchestrator:
 
         while retry_count < 3:
             # On retry: inject the regression example as additional context
-            traces_for_review = replay_buffer_samples.copy()
+            regression_trace: ExecutionTrace | None = None
             if regression_feedback is not None:
                 # Convert regression example to trace for LLM feedback
                 regression_trace = ExecutionTrace(
@@ -962,18 +987,18 @@ class SelfHealingOrchestrator:
                     human_ground_truth="incorrect",  # But it's actually incorrect
                     output_embedding=[0.0] * len(recent_traces[0].output_embedding),
                 )
-                traces_for_review = [regression_trace] + traces_for_review
 
             proposal = await trigger_meta_review(
                 drift_measurement=measurement,
                 rules_under_review=implicated_rules,
-                replay_buffer_samples=traces_for_review,
+                replay_buffer_samples=replay_buffer_samples,
                 llm_client=self.llm_client,
                 top_k=10,
+                regression_trace=regression_trace,
             )
 
             # Build candidate ContractUpdate
-            rule_diffs = self._build_diffs(implicated_rules, proposal)
+            rule_diffs = self._build_diffs(self.active_rules, proposal)
             candidate = ContractUpdate(
                 triggered_by_drift=measurement,
                 proposal=proposal,
@@ -982,7 +1007,8 @@ class SelfHealingOrchestrator:
             )
 
             # Stage 4: Negative Harness validation
-            harness_result = self.harness.check(proposal, self.rule_evaluator)
+            harness_result = self.harness.check(
+                proposal, self.rule_evaluator, self.active_rules)
 
             if harness_result.verdict == HarnessVerdict.PASS:
                 break  # Proposal survived regression check
@@ -1005,7 +1031,7 @@ class SelfHealingOrchestrator:
                 rule_diffs=[],
                 approval_status=ApprovalStatus.REJECTED,
                 rejection_reason=(
-                    f"NegativeHarness failed after {retry_count} retries. "
+                    f"NegativeHarness failed after {retry_count} attempts. "
                     f"Circuit breaker opened. Cooldown: {self.circuit_breaker.cooldown_seconds:.0f}s."
                 ),
             )
@@ -1013,29 +1039,51 @@ class SelfHealingOrchestrator:
         # Stage 5: Deployment gate
         if proposal is None:
             raise RuntimeError("Meta-review loop finished without a proposal.")
-        rule_diffs = self._build_diffs(implicated_rules, proposal)
+        rule_diffs = self._build_diffs(self.active_rules, proposal)
         update = ContractUpdate(
             triggered_by_drift=measurement,
             proposal=proposal,
             rule_diffs=rule_diffs,
             harness_retry_count=retry_count,
-            approval_status=(
-                ApprovalStatus.PENDING_HUMAN
-                if ContractUpdate(
-                    triggered_by_drift=measurement,
-                    proposal=proposal,
-                    rule_diffs=rule_diffs,
-                ).requires_human_gate
-                else ApprovalStatus.APPROVED_AUTO
-            ),
+            # Nothing goes live here: a person releases every version with release().
+            # requires_human_gate marks the ones that need a review before that.
+            approval_status=ApprovalStatus.PENDING_HUMAN,
         )
-
-        if update.approval_status == ApprovalStatus.APPROVED_AUTO:
-            self._apply_update(update)
-            self.circuit_breaker.record_success()
 
         self._update_history.append(update)
         return update
+
+    def release(self, update: ContractUpdate, approved_by: str) -> None:
+        """Put the exact version live that a person approved."""
+        if update.approval_status != ApprovalStatus.PENDING_HUMAN:
+            raise ValueError(f"Not waiting for approval: {update.approval_status.value}")
+        if not approved_by.strip():
+            raise ValueError("approved_by must name the person who approved")
+        ids = [d.rule_id for d in update.rule_diffs]
+        if not ids or len(ids) != len(set(ids)):
+            raise ValueError("A release needs at least one diff, and only one per rule")
+        rules = {r.rule_id: r for r in self.active_rules}
+        for d in update.rule_diffs:
+            r = rules.get(d.rule_id)
+            if r is None or (r.rule_text, r.json_schema_predicate) != (
+                    d.before_text, d.before_predicate):
+                raise ValueError(f"Rule {d.rule_id} changed after this diff was made")
+        # The harness counted on the other rules, and a release since may have changed them
+        result = self.harness.check(update.proposal, self.rule_evaluator, self.active_rules)
+        if result.verdict != HarnessVerdict.PASS:
+            raise ValueError("Other rules changed: this update would now re-admit an output")
+        self._apply_update(update)
+        # Stage 5: from here on the layer stamps outputs with the new version
+        now = datetime.now(UTC)
+        self.acl.version_header.deactivated_at = now
+        self.acl.version_header = OntologyVersionHeader(
+            version_id=update.new_version_id,
+            activated_at=now,
+            rule_ids=frozenset(r.rule_id for r in self.active_rules),
+        )
+        update.approval_status = ApprovalStatus.APPROVED_HUMAN
+        update.approved_by, update.approved_at = approved_by, datetime.now(UTC)
+        self.circuit_breaker.record_success()
 
     def _identify_implicated_rules(
         self, traces: list[ExecutionTrace]
@@ -1048,8 +1096,10 @@ class SelfHealingOrchestrator:
         if not traces:
             return self.active_rules[:3]
 
+        # MMD or label drift can be high with no failed trace: then use every trace
+        failed = [t for t in traces if t.guardrail_verdict == "fail"]
         trace_centroid = np.mean(
-            [t.output_embedding for t in traces if t.guardrail_verdict == "fail"],
+            [t.output_embedding for t in failed or traces],
             axis=0,
         ).astype(np.float32)
         norm_centroid = trace_centroid / (np.linalg.norm(trace_centroid) + 1e-8)
@@ -1091,14 +1141,14 @@ class SelfHealingOrchestrator:
         Only the implicated rule entries are modified.
         The surrounding rules are untouched.
         """
-        change_map = {c.rule_id: c for c in update.proposal.proposed_changes}
+        change_map = {d.rule_id: d for d in update.rule_diffs}  # what the person saw
         for i, rule in enumerate(self.active_rules):
             if rule.rule_id in change_map:
                 change = change_map[rule.rule_id]
                 self.active_rules[i] = RuleEmbedding(
                     rule_id=rule.rule_id,
-                    rule_text=change.new_rule_text,
-                    json_schema_predicate=change.new_json_schema_predicate,
+                    rule_text=change.after_text,
+                    json_schema_predicate=change.after_predicate,
                     # Embedding is re-computed lazily on next read from vector store
                     embedding=rule.embedding,
                     schema_version=update.new_version_id,

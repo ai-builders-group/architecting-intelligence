@@ -23,7 +23,6 @@ class StreamRetriever:
     
     async def retrieve(
         self,
-        query: str,
         query_embedding: list[float],
         top_k: int = 10,
         time_window_minutes: int = 60,
@@ -75,8 +74,9 @@ class StreamRetriever:
                 """
                 SELECT 
                     batch_id, start_time, end_time, event_count, summary, 
-                    representative_embedding, sample_events,
-                    1 - (representative_embedding <=> $1::vector) AS similarity
+                    representative_embedding::real[] AS representative_embedding,
+                    sample_events,
+                    1 - (representative_embedding <=> $1::real[]::vector) AS similarity
                 FROM signal_batches
                 WHERE end_time >= $2
                 ORDER BY similarity DESC
@@ -98,7 +98,8 @@ class StreamRetriever:
                     representative_embedding=row["representative_embedding"],
                     sample_events=row["sample_events"],
                 ),
-                row["similarity"],
+                # Cosine, clamped to [0, 1] as in the hot tier
+                min(max(float(row["similarity"]), 0.0), 1.0),
             )
             for row in rows
         ]

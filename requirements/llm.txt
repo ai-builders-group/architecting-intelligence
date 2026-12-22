@@ -1,7 +1,7 @@
 -r core.txt
 langgraph>=0.2
 langchain>=0.2
-openai>=1.40
-anthropic>=0.34
+openai>=1.92
+anthropic>=0.41
 fastapi>=0.112
 langchain-text-splitters>=1.0

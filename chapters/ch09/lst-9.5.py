@@ -69,8 +69,8 @@ class ConfidenceCalibrator:
         # Resolution
         width, height = image.size
         
-        # DPI (if available)
-        dpi = image.info.get("dpi", (72, 72))[0] if "dpi" in image.info else 72
+        # DPI (if available); Pillow reads a 300 DPI PNG as 299.9994
+        dpi = round(image.info.get("dpi", (72, 72))[0])
         
         # Sharpness (Laplacian variance)
         gray = np.array(image.convert('L'))
@@ -88,18 +88,18 @@ class ConfidenceCalibrator:
         stat = ImageStat.Stat(image.convert('L'))
         contrast = stat.stddev[0] / 255.0
         
-        # Noise level (high-frequency component)
-        fft = np.fft.fft2(gray)
-        fft_shifted = np.fft.fftshift(fft)
-        magnitude = np.abs(fft_shifted)
-        
-        # High-frequency energy (outer 20% of spectrum)
-        h, w = magnitude.shape
-        mask = np.ones_like(magnitude)
-        mask[int(h*0.4):int(h*0.6), int(w*0.4):int(w*0.6)] = 0
-        high_freq_energy = np.sum(magnitude * mask)
-        total_energy = np.sum(magnitude)
-        noise_level = min(high_freq_energy / (total_energy + 1e-9), 1.0)
+        # Noise level: the share of pixels that stand out from all eight
+        # neighbours. Specks and grain do; letters and ruled lines don't.
+        from scipy.ndimage import maximum_filter, minimum_filter
+        ring = np.array([[1, 1, 1], [1, 0, 1], [1, 1, 1]], dtype=bool)
+        pixels = gray.astype(int)
+        lone = (
+            (pixels < minimum_filter(pixels, footprint=ring) - 20)
+            | (pixels > maximum_filter(pixels, footprint=ring) + 20)
+        )
+        # Example scale: 0.6% lone pixels or more counts as 1.0, so the 0.5
+        # limit below means 3 in 1,000. Check it against your own scans.
+        noise_level = min(float(lone.mean()) / 0.006, 1.0)
         
         # Composite quality score (tuned on validation set)
         quality_score = (

@@ -33,6 +33,9 @@ class AsyncHumanTool:
         Returns:
             CheckpointMetadata (including resume_token for webhook)
         """
+        if not (proposal["tenant_id"] and proposal["approver_id"]):
+            raise ValueError("An approval needs a tenant and a named approver")
+        
         metadata = await self.checkpoint_manager.save_checkpoint(
             run_id=run_id,
             node_name="wait_for_human",
@@ -85,6 +88,8 @@ class HumanResponse(BaseModel):
     timestamp: datetime
 
 class AgentState(BaseModel):
+    tenant_id: str = ""
+    approver_id: str = ""  # who may decide; lst-7.23 and lst-7.25 pass it on
     human_feedback: Optional[HumanResponse] = None
 
 async def get_current_user(
@@ -142,10 +147,10 @@ async def resume_workflow(
     # Reconstruct agent state
     state = AgentState.model_validate(checkpoint.state_snapshot)
     
-    # Inject human decision into state
+    # Inject the recorded decision: after a crash, a second click may disagree with it
     state.human_feedback = HumanResponse(
-        approved=payload.approved,
-        feedback=payload.feedback,
+        approved=checkpoint.decision,
+        feedback=payload.feedback if payload.approved == checkpoint.decision else None,
         timestamp=datetime.utcnow(),
     )
     
@@ -156,7 +161,8 @@ async def resume_workflow(
     # If using raw state machine:
     # await execute_next_node(state, node_name="process_approval")
     
-    result = {"status": "resumed", "run_id": str(checkpoint.run_id)}
+    result = {"status": "resumed", "run_id": str(checkpoint.run_id),
+              "approved": checkpoint.decision}
     await checkpoint_manager.record_result(checkpoint.checkpoint_id, result)
     return result
 # --8<-- [end:lst-7.21]

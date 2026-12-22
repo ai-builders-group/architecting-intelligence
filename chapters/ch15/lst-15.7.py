@@ -7,21 +7,45 @@ Reference Case: Fine-tuning a 7B model to generate proprietary SQL dialect
 This is the canonical legitimate fine-tuning use case: syntactic output
 distribution shift, not factual knowledge encoding.
 """
-from enum import Enum
-from types import SimpleNamespace
+import importlib.util
+import sys
 from datetime import datetime, UTC
-
-KnowledgeType = Enum("KnowledgeType", "SYNTACTIC")
-OptimizationStrategy = Enum("OptimizationStrategy", "FINE_TUNING_LORA")
-_Record = type("_Record", (), {"__init__": lambda self, **kw: self.__dict__.update(kw)})
-DecisionTreeInput = FailureModeAnalysis = FineTuningADR = _Record
-ObservabilityContract = PhysicsConstraint = BreakevenAnalysis = InfrastructureProfile = _Record
+from pathlib import Path
 
 
-def fine_tuning_decision_tree(inp):
-    days = inp.fine_tuning_capex_usd / (inp.queries_per_day * inp.rag_cost_per_query_usd - 3.85)
-    return SimpleNamespace(recommended_strategy=OptimizationStrategy.FINE_TUNING_LORA,
-                           economic_model=SimpleNamespace(breakeven_days=days), swap_latency_ms=0.0168 / 25.0 * 1000)
+def _load(listing: str):
+    """Load a sibling listing as a module: the real tree, never a stub."""
+    path = Path(__file__).with_name(f"lst-{listing}.py")
+    name = f"lst_{listing.replace('.', '_')}"
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # pydantic resolves annotations through it
+    spec.loader.exec_module(module)
+    return module
+
+
+_tree = _load("15.6")  # the decision tree: one decision path
+_adr = _load("15.5")   # the ADR record types
+KnowledgeType = _tree.KnowledgeType
+DecisionTreeInput = _tree.DecisionTreeInput
+fine_tuning_decision_tree = _tree.fine_tuning_decision_tree
+FineTuningADR, BreakevenAnalysis = _adr.FineTuningADR, _adr.BreakevenAnalysis
+FailureModeAnalysis = _adr.FailureModeAnalysis
+ObservabilityContract = _adr.ObservabilityContract
+PhysicsConstraint = _adr.PhysicsConstraint
+
+# Retrieval still runs on the fine-tuned path: schema names are factual
+# knowledge. Assumed $0.00025 per query (illustrative), $12.50/day at 50K QPD.
+RETRIEVAL_COST_PER_QUERY_USD = 0.00025
+
+
+def payback_days_with_retrieval(economics, queries_per_day: float) -> float:
+    """Days for one training run to pay back once retrieval is charged."""
+    retrieval = RETRIEVAL_COST_PER_QUERY_USD * queries_per_day
+    savings = economics.daily_savings_usd - retrieval
+    if savings <= 0:
+        raise ValueError("retrieval erases the saving: fine-tuning never pays")
+    return economics.fine_tuning_capex_usd / savings
 
 
 def build_sql_dialect_adr() -> FineTuningADR:
@@ -45,15 +69,12 @@ def build_sql_dialect_adr() -> FineTuningADR:
 
     result = fine_tuning_decision_tree(inp)
     # result.recommended_strategy → FINE_TUNING_LORA
-    # result.economic_model.breakeven_days → ~10.2 days before retrieval
-    #   (600 / (62.50 - 3.85); RAG = 50K QPD × $0.00125 = $62.5/day)
-    # result.swap_latency_ms → ~0.67ms (default 16.8 MB adapter; acceptable for
-    # 50K QPD batched serving)
-
-    infra = InfrastructureProfile(
-        gpu_hourly_cost_usd=3.0,
-        tenants_sharing_gpu=20,
-    )
+    # result.economic_model.breakeven_days → ~12.3 days for one run before
+    #   retrieval (600 / (62.50 - 10.00 - 3.60); RAG = 50K QPD × $0.00125)
+    # result.swap_latency_ms → 8.0ms (200 MB adapter, not the 16.8 MB
+    # default in Listing 15.5; inside the ADR's 10 ms swap budget)
+    payback_days = payback_days_with_retrieval(
+        result.economic_model, inp.queries_per_day)  # ~16.5 days per run
 
     return FineTuningADR(
         adr_id="ADR-10.2-sql-dialect-adapter-20260101",
@@ -80,15 +101,10 @@ def build_sql_dialect_adr() -> FineTuningADR:
             "toward BigQuery grammar. No Reversal Curse risk. Fine-tuning is correct tool. "
             "Gate 4 (Infrastructure): S-LoRA pool (20 tenants); "
             "C_idle = $3.60/day. "
-            "Breakeven at ~13 days on 50K QPD, retrieval included. "
+            "Breakeven at ~16.5 days per run on 50K QPD, retrieval included. "
             "Economically justified."
         ),
-        breakeven_analysis=BreakevenAnalysis(
-            fine_tuning_capex_usd=600.0,
-            infra=infra,
-            rag_cost_per_query_usd=0.00125,
-            queries_per_day=50_000,
-        ),
+        breakeven_analysis=BreakevenAnalysis(breakeven_days=payback_days),
         failure_mode_analysis=FailureModeAnalysis(
             primary_failure_mode=(
                 "Catastrophic forgetting of general SQL reasoning during BigQuery "
@@ -118,6 +134,8 @@ def build_sql_dialect_adr() -> FineTuningADR:
             min_tenants_for_viability=10,
             swap_latency_budget_ms=10.0,
             hbm_resident_adapters=5,
+            max_serial_cold_swaps=1,
+            adapter_size_gb=0.2,  # the tree's 200 MB default: 8.0 ms per swap
         ),
         cross_references=[
             "ADR-10.0-substrate-router",

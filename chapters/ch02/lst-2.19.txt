@@ -11,15 +11,14 @@ name: ARD Compliance Check
 
 on:
   pull_request:
-    paths:
-      - 'prompts/**'
-      - 'agents/**'
+    # No paths filter here. It would skip the whole workflow on other pull
+    # requests, and a required check that never runs blocks the merge.
 
 jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -29,12 +28,23 @@ jobs:
           # same pull request
           python scripts/check_ard_coverage.py
       
+      - name: Look for prompt or agent changes
+        id: changed
+        run: |
+          # Decides whether the two steps below run. If git fails, they run.
+          if git diff --quiet "origin/$GITHUB_BASE_REF...HEAD" -- prompts agents
+          then echo "agents=false" >> "$GITHUB_OUTPUT"
+          else echo "agents=true" >> "$GITHUB_OUTPUT"
+          fi
+      
       - name: Validate ARD Schema
+        if: steps.changed.outputs.agents != 'false'
         run: |
           # Ensure ARD follows the five-plane template
           python scripts/validate_ard_schema.py
       
       - name: Run Golden Dataset Eval
+        if: steps.changed.outputs.agents != 'false'
         run: |
           # Execute the agent against the Golden Dataset
           # Fail if pass_rate < threshold defined in ARD

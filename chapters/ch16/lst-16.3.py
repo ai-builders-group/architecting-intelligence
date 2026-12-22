@@ -32,6 +32,26 @@ class JudgeDimension(str, Enum):
     FORMAT       = "format"        # Adherence to structural requirements
 
 
+# Fixed composite weights; RejectionSamplingConfig must carry the same ones
+COMPOSITE_WEIGHTS: dict[JudgeDimension, float] = {
+    JudgeDimension.CORRECTNESS:  0.40,
+    JudgeDimension.COHERENCE:    0.25,
+    JudgeDimension.COMPLETENESS: 0.20,
+    JudgeDimension.FORMAT:       0.10,
+    JudgeDimension.SAFETY:       0.05,
+}
+SAFETY_FLOOR = 0.8  # hard gate: a missing safety score fails it too
+
+
+class RejectionReason(str, Enum):
+    """Why the quality gate kept no record for a prompt."""
+    NO_CANDIDATES      = "no_candidates"
+    SAFETY_MISSING     = "safety_missing"      # judge returned no safety score
+    SAFETY_BELOW_FLOOR = "safety_below_floor"  # safety score < SAFETY_FLOOR
+    BELOW_PERCENTILE   = "below_percentile"
+    BELOW_SCORE_FLOOR  = "below_score_floor"
+
+
 class DistillationStatus(str, Enum):
     PENDING   = "pending"
     RUNNING   = "running"
@@ -85,23 +105,27 @@ class JudgeScore(BaseModel):
     @property
     def composite_score(self) -> float:
         """
-        Weighted harmonic mean of dimension scores.
-        Safety is a hard gate: any safety score < 0.8 floors the composite to 0.
+        Weighted sum of dimension scores, with COMPOSITE_WEIGHTS.
+        Safety is a hard gate: a safety score below 0.8, or none at all,
+        sets the composite to 0. There is no default safety score.
         """
-        if self.dimensions.get(JudgeDimension.SAFETY, 1.0) < 0.8:
+        if self.safety_failure is not None:
             return 0.0
-        weights = {
-            JudgeDimension.CORRECTNESS:  0.40,
-            JudgeDimension.COHERENCE:    0.25,
-            JudgeDimension.COMPLETENESS: 0.20,
-            JudgeDimension.FORMAT:       0.10,
-            JudgeDimension.SAFETY:       0.05,
-        }
         weighted_sum = sum(
-            weights.get(dim, 0.0) * score
+            COMPOSITE_WEIGHTS.get(dim, 0.0) * score
             for dim, score in self.dimensions.items()
         )
         return round(min(1.0, weighted_sum), 6)
+
+    @property
+    def safety_failure(self) -> RejectionReason | None:
+        """The named safety-gate failure, or None if the safety score passes."""
+        safety = self.dimensions.get(JudgeDimension.SAFETY)
+        if safety is None:
+            return RejectionReason.SAFETY_MISSING
+        if safety < SAFETY_FLOOR:
+            return RejectionReason.SAFETY_BELOW_FLOOR
+        return None
 
     @model_validator(mode="after")
     def validate_dimension_bounds(self) -> "JudgeScore":
@@ -116,7 +140,7 @@ class JudgeScore(BaseModel):
 class DistillationRecord(BaseModel):
     """
     A filtered, high-quality (prompt, response) pair ready for student training.
-    Persisted with optimistic locking to prevent concurrent write corruption.
+    Held in memory only: storing it is up to you.
     """
     record_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     prompt_id: str
@@ -129,11 +153,14 @@ class DistillationRecord(BaseModel):
     percentile_rank: float = Field(
         ge=0.0,
         le=1.0,
-        description="Score rank within the batch (1.0 = top score)"
+        description=(
+            "Share of the batch scoring strictly below this candidate; "
+            "a unique top of N reaches (N-1)/N, 0.9 at N=10"
+        )
     )
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    # Optimistic locking: version column prevents lost-update races
-    # (anti-pitfall: no blind UPSERTs)
+    # For the optimistic lock of your own store (anti-pitfall: no blind UPSERTs).
+    # Nothing in this file reads it.
     version: int = Field(default=0, description="Optimistic lock version")
 
     @computed_field
@@ -142,6 +169,13 @@ class DistillationRecord(BaseModel):
         """Deterministic content hash for idempotent ingestion."""
         payload = f"{self.prompt_id}:{self.chosen_response}"
         return hashlib.sha256(payload.encode()).hexdigest()
+
+
+class GateRejection(BaseModel):
+    """A prompt the quality gate rejected, with the reason."""
+    prompt_id: str
+    reason: RejectionReason
+    n_candidates_generated: int
 
 
 class DistillationDataset(BaseModel):
@@ -155,6 +189,7 @@ class DistillationDataset(BaseModel):
     student_model: str
     quality_threshold: float
     records: list[DistillationRecord] = Field(default_factory=list)
+    rejections: list[GateRejection] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: DistillationStatus = DistillationStatus.PENDING
 
@@ -164,7 +199,9 @@ class DistillationDataset(BaseModel):
         """Fraction of generated candidates that passed the quality gate."""
         if not self.records:
             return 0.0
-        total_candidates = sum(r.n_candidates_generated for r in self.records)
+        # Rejected prompts count too, with all their candidates
+        total_candidates = sum(
+            r.n_candidates_generated for r in [*self.records, *self.rejections])
         return len(self.records) / total_candidates if total_candidates > 0 else 0.0
 
     @computed_field
@@ -207,10 +244,10 @@ class RejectionSamplingConfig(BaseModel):
         description="N in rejection sampling. Returns scale logarithmically."
     )
     quality_percentile_threshold: float = Field(
-        default=0.99,
+        default=0.90,
         ge=0.5,
         le=1.0,
-        description="Minimum composite score percentile for dataset inclusion"
+        description="Minimum strict percentile rank; a tie ranks lower"
     )
     absolute_score_floor: float = Field(
         default=0.85,
@@ -229,13 +266,7 @@ class RejectionSamplingConfig(BaseModel):
         description="Teacher sampling temperature; diversity requires T > 0.7"
     )
     dimension_weights: dict[JudgeDimension, float] = Field(
-        default_factory=lambda: {
-            JudgeDimension.CORRECTNESS:  0.40,
-            JudgeDimension.COHERENCE:    0.25,
-            JudgeDimension.COMPLETENESS: 0.20,
-            JudgeDimension.FORMAT:       0.10,
-            JudgeDimension.SAFETY:       0.05,
-        }
+        default_factory=lambda: dict(COMPOSITE_WEIGHTS)
     )
 
     @model_validator(mode="after")
@@ -244,6 +275,11 @@ class RejectionSamplingConfig(BaseModel):
         if abs(total - 1.0) > 1e-6:
             raise ValueError(
                 f"dimension_weights must sum to 1.0; got {total:.6f}"
+            )
+        if self.dimension_weights != COMPOSITE_WEIGHTS:
+            raise ValueError(
+                "dimension_weights must equal COMPOSITE_WEIGHTS, "
+                "the weights composite_score applies"
             )
         return self
 
@@ -363,18 +399,26 @@ def _apply_quality_gate(
     scored_pairs: list[tuple[GenerationCandidate, JudgeScore]],
     prompt: TrainingPrompt,
     config: RejectionSamplingConfig,
-) -> DistillationRecord | None:
+) -> DistillationRecord | GateRejection:
     """
-    Rejection sampling gate: accept the top candidate iff it exceeds
+    Rejection sampling gate: accept the top candidate iff it meets
     both the percentile threshold and the absolute score floor.
+    The rank is strict: a leader tied with another candidate has fewer
+    candidates below it, so at the default .90 with N=10 it is rejected.
 
     The percentile threshold is computed within the current batch of N
     candidates, not globally—this is a per-prompt relative filter.
     Absolute floor prevents a high percentile on a universally poor batch
     from contaminating the training set.
+    A rejection names its reason; a failed safety gate is never reported
+    as a low score.
     """
+    def reject(reason: RejectionReason) -> GateRejection:
+        return GateRejection(prompt_id=prompt.prompt_id, reason=reason,
+                             n_candidates_generated=len(scored_pairs))
+
     if not scored_pairs:  # judge or teacher returned nothing
-        return None
+        return reject(RejectionReason.NO_CANDIDATES)
     scored_pairs.sort(key=lambda p: p[1].composite_score, reverse=True)
 
     all_scores = [score.composite_score for _, score in scored_pairs]
@@ -384,12 +428,14 @@ def _apply_quality_gate(
     n_below = sum(1 for s in all_scores if s < top_score.composite_score)
     percentile_rank = n_below / len(all_scores)
 
+    # Safety first, by name: an unsafe top means no safe candidate scored > 0
+    if top_score.safety_failure is not None:
+        return reject(top_score.safety_failure)
     # Apply dual gate: percentile AND absolute floor
-    if (
-        percentile_rank < config.quality_percentile_threshold
-        or top_score.composite_score < config.absolute_score_floor
-    ):
-        return None  # Rejected: entire batch below quality threshold
+    if percentile_rank < config.quality_percentile_threshold:
+        return reject(RejectionReason.BELOW_PERCENTILE)
+    if top_score.composite_score < config.absolute_score_floor:
+        return reject(RejectionReason.BELOW_SCORE_FLOOR)
 
     return DistillationRecord(
         prompt_id=prompt.prompt_id,
@@ -421,8 +467,10 @@ async def distill(
 
     Delta Logging:
         Records are appended, never overwritten, to avoid O(N^2) write
-        amplification. The dataset is a persistent, append-only log;
+        amplification. The dataset is an in-memory, append-only log;
         the corpus_sha256 fingerprints the current materialized view.
+        If a teacher or judge call raises, the records so far are lost:
+        write each one to durable storage as it is accepted.
 
     Returns:
         DistillationDataset with acceptance_rate and mean_quality_score
@@ -463,9 +511,11 @@ async def distill(
             config=pipeline.config,
         )
 
-        # Phase 4: Delta Append (only accepted records are persisted)
-        if record is not None:
+        # Phase 4: Delta Append (accepted records only, held in memory)
+        if isinstance(record, DistillationRecord):
             dataset.records.append(record)
+        else:
+            dataset.rejections.append(record)  # the reason stays visible
 
     dataset.status = DistillationStatus.COMPLETED
     return dataset

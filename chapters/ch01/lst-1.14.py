@@ -18,7 +18,7 @@ ALLOWED_TOOLS: Dict[str, ToolDefinition] = {
     "issue_refund": ToolDefinition(
         name="issue_refund",
         function=issue_refund_with_limits,
-        description="Issue refund with $500 limit"
+        description="Issue refund with $50 limit"
     ),
     "send_email": ToolDefinition(
         name="send_email",

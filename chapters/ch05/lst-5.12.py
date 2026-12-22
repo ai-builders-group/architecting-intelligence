@@ -36,18 +36,21 @@ def reflection_generator_node(state: ReflectionState) -> ReflectionState:
     
     # Invoke the model (Tier 2)
     response = client.chat.completions.create(
-        model="gpt-4o-mini",
+        model="gpt-6-luna",
         messages=[{"role": "user", "content": prompt}],
+        reasoning_effort="none",  # temperature needs this
         temperature=0.7
     )
     
     generated_output = response.choices[0].message.content
+    if generated_output is None:  # a refusal: the evaluator gets an empty output
+        generated_output = ""
     
     # Update state
     state.total_tokens += response.usage.total_tokens
     state.total_cost_usd += (
-        response.usage.prompt_tokens * 0.15 / 1_000_000 +
-        response.usage.completion_tokens * 0.60 / 1_000_000
+        response.usage.prompt_tokens * 0.10 / 1_000_000 +
+        response.usage.completion_tokens * 0.50 / 1_000_000
     )
     
     # Store the output temporarily (will be validated next)

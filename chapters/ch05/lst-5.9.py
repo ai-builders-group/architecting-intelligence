@@ -2,7 +2,8 @@
 # src/04_probabilistic_state_machine/nodes/critic.py
 from typing import List, Literal, Optional
 from openai import OpenAI
-from pydantic import BaseModel, Field
+from openai import LengthFinishReasonError
+from pydantic import BaseModel, Field, ValidationError
 
 client = OpenAI()
 
@@ -27,6 +28,12 @@ class AgenticState(BaseModel):
     total_tokens: int = 0
     total_cost_usd: float = 0.0
 
+class JudgeRefused(RuntimeError):
+    """The judge refused to grade: a safety stop.
+
+    No retry and no commit; the caller handles it.
+    """
+
 class CritiqueResult(BaseModel):
     """
     Structured output from the Critic node.
@@ -40,7 +47,7 @@ class CritiqueResult(BaseModel):
     confidence: float = Field(
         ge=0.0,
         le=1.0,
-        description="Critic's confidence in the assessment."
+        description="The model's own confidence number; not calibrated."
     )
 
 def critic_node(state: AgenticState) -> dict:
@@ -51,12 +58,18 @@ def critic_node(state: AgenticState) -> dict:
     This feedback will be injected into the Planner's context on retry.
     
     Design Constraints:
-    - MUST run at temperature=0 for determinism.
+    - MUST run at temperature=0 for low variance.
     - MUST use a Tier 1 model (cost optimization).
     - MUST NOT hallucinate "Pass" verdicts (false positives are catastrophic).
     
+    is_sufficient decides. The confidence number is the model's own: measure it
+    against real outcomes before you set a limit on it.
+    
     Returns:
         One update dict for the state; the incoming state is never changed.
+
+    Raises:
+        JudgeRefused: the judge refused to grade. The run ends there.
     """
     
     # Edge case: No thoughts yet (should not happen if graph is well-formed)
@@ -94,22 +107,28 @@ Respond ONLY with valid JSON matching this schema:
 """
     
     # Invoke the Critic (Tier 1 model)
-    response = client.chat.completions.parse(
-        model="gpt-4o-mini",  # small Tier 1 model
-        messages=[{"role": "user", "content": prompt}],
-        response_format=CritiqueResult,
-        temperature=0  # Low-variance grading
-    )
+    try:
+        response = client.chat.completions.parse(
+            model="gpt-6-luna",  # small Tier 1 model
+            messages=[{"role": "user", "content": prompt}],
+            response_format=CritiqueResult,
+            reasoning_effort="none", temperature=0  # Low-variance grading
+        )
+    except (ValidationError, LengthFinishReasonError):  # no usable verdict
+        return {"retry_count": state.retry_count + 1}
     
-    critique = response.choices[0].message.parsed
-    if critique is None:  # the model refused
+    message = response.choices[0].message
+    if message.refusal:  # an explicit refusal: a safety stop, not a grade
+        raise JudgeRefused(message.refusal)
+    critique = message.parsed
+    if critique is None:  # no verdict: a failing grade
         return {"retry_count": state.retry_count + 1}
     
     # Update token/cost tracking
     total_tokens = state.total_tokens + response.usage.total_tokens
     total_cost_usd = state.total_cost_usd + (
-        response.usage.prompt_tokens * 0.15 / 1_000_000 +
-        response.usage.completion_tokens * 0.60 / 1_000_000
+        response.usage.prompt_tokens * 0.10 / 1_000_000 +
+        response.usage.completion_tokens * 0.50 / 1_000_000
     )
     
     # Replace the latest thought with a validated copy that carries the critique

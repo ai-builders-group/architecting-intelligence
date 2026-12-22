@@ -2,6 +2,7 @@
 # src/agent/supervision/silent_auditor.py
 from __future__ import annotations
 
+import asyncio
 import random
 from datetime import datetime, UTC
 from typing import Optional
@@ -42,8 +43,9 @@ class SilentAuditorSupervisor:
             stratified_sampling: If True, over-sample uncertain decisions
         """
         self.sample_rate = sample_rate
-        self.audit_queue = audit_queue or []
+        self.audit_queue = [] if audit_queue is None else audit_queue
         self.stratified_sampling = stratified_sampling
+        self._audit_tasks: set[asyncio.Task] = set()  # await these at shutdown
     
     async def execute_autonomous(
         self,
@@ -75,8 +77,11 @@ class SilentAuditorSupervisor:
                 timestamp=datetime.now(UTC),
             )
             
-            # Push to audit queue (async, non-blocking)
-            await self._enqueue_audit(audit_sample)
+            # Push to audit queue in the background: the result goes out first,
+            # and asyncio logs a failed write instead of losing the result
+            task = asyncio.create_task(self._enqueue_audit(audit_sample))
+            self._audit_tasks.add(task)
+            task.add_done_callback(self._audit_tasks.discard)
         
         return result
     

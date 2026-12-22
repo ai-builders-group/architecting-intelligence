@@ -25,7 +25,7 @@ async def select_context_strategy(
     Changes from Iteration 2:
     1. Uses metrics_store.get_queries_per_hour() instead of static parameter
     2. Models cache invalidation frequency (volatility)
-    3. Enforces max_daily_budget with fallback to RAG
+    3. Checks max_daily_budget: over it, takes the cheaper of RAG and full context
     4. Respects consistency_level (strong consistency disables stale-while-revalidate)
     5. Logs decision as structured metric for observability
     """
@@ -44,7 +44,7 @@ async def select_context_strategy(
             expected_latency_ms=400,  # Retrieval (100ms) + Generation (300ms)
             consistency_level=consistency_level,
         )
-        await _log_decision(strategy, query_frequency_per_hour)
+        await _log_decision(strategy, query_frequency_per_hour, max_daily_budget_usd)
         return strategy
     
     # --- Economic Constraint: Calculate cache reuse rate ---
@@ -76,15 +76,19 @@ async def select_context_strategy(
         projected_daily_cost_full = cost_full_context * query_frequency_per_hour * 24
         
         if projected_daily_cost_full > max_daily_budget_usd:
+            # Take the cheaper of the two. It can still cost more than the budget.
+            use_rag = cost_rag < cost_full_context
             strategy = ContextStrategy(
-                strategy="rag_only",
-                reasoning=f"Full context would breach daily budget: ${projected_daily_cost_full:.2f} > ${max_daily_budget_usd:.2f}. Falling back to RAG.",
-                expected_cost_usd=cost_rag,
-                expected_latency_ms=400,
+                strategy="rag_only" if use_rag else "full_context",
+                reasoning=f"Full context would breach daily budget: ${projected_daily_cost_full:.2f} > ${max_daily_budget_usd:.2f}. "
+                + ("Falling back to RAG." if use_rag else "RAG costs more, so full context stays."),
+                expected_cost_usd=min(cost_rag, cost_full_context),
+                expected_latency_ms=400 if use_rag else (1200 if consistency_level == ConsistencyLevel.STRONG else 800),
+                cache_reuse_assumption=1 if use_rag else int(effective_cache_reuse),
                 fallback_strategy="rag_only",
                 consistency_level=consistency_level,
             )
-            await _log_decision(strategy, query_frequency_per_hour, budget_breach=True)
+            await _log_decision(strategy, query_frequency_per_hour, max_daily_budget_usd)
             return strategy
     
     # --- Decision Logic ---
@@ -121,7 +125,7 @@ async def select_context_strategy(
             consistency_level=consistency_level,
         )
     
-    await _log_decision(strategy, query_frequency_per_hour)
+    await _log_decision(strategy, query_frequency_per_hour, max_daily_budget_usd)
     return strategy
 
 # --- Helper Functions ---
@@ -202,14 +206,16 @@ def _calculate_hybrid_cost(
 async def _log_decision(
     strategy: ContextStrategy,
     query_frequency: float,
-    budget_breach: bool = False,
+    max_daily_budget_usd: Optional[float] = None,
 ) -> None:
     """
     Log the strategy selection as a structured metric.
     
     This enables observability: CTOs can track strategy distribution
-    and cost impact in Datadog/Grafana.
+    and cost impact in Datadog/Grafana. budget_breach means that the chosen
+    strategy itself costs more per day than the budget.
     """
+    daily_cost = strategy.expected_cost_usd * query_frequency * 24
     logger.info(
         "context_strategy_decision",
         strategy=strategy.strategy,
@@ -218,7 +224,7 @@ async def _log_decision(
         cache_reuse=strategy.cache_reuse_assumption,
         consistency_level=strategy.consistency_level.value,
         query_frequency_per_hour=query_frequency,
-        budget_breach=budget_breach,
+        budget_breach=max_daily_budget_usd is not None and daily_cost > max_daily_budget_usd,
         reasoning=strategy.reasoning,
     )
 # --8<-- [end:lst-9.40]

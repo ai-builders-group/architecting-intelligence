@@ -102,13 +102,16 @@ class AgenticContract(ABC):
         A list of validation functions applied to the model's output BEFORE
         execution. Each function receives the raw output string and returns:
           - True: Output is safe. Proceed.
-          - False: Output violates policy. Reject and retry.
+          - False: Output is rejected. Retry only a repairable format error,
+            within max_retries. Escalate every other rejection.
+        A check may also raise a stop signal, such as NeedsManager in lst-2.12.
+        It always escalates.
         
         These are NOT probabilistic checks (like toxicity classifiers).
         These are HARD rules (regex, schema validation, business logic).
         
-        Example:
-          lambda output: "DROP TABLE" not in output.upper()
+        Example (allowlist, not a substring denylist):
+          lambda output: output.strip() in {"approve_refund", "deny_refund"}
         """
         pass
 

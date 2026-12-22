@@ -1,6 +1,6 @@
 # In-memory event vector buffer (lst-11.13)
 
-Stores event embeddings in a Faiss index, skips duplicate hashes, and filters search results by time.
+Stores unit-length event embeddings in a Faiss index, skips duplicate hashes, filters search results by time, and returns cosine similarity clamped to [0, 1].
 
 - **Chapter:** 11
 - **Class:** Needs earlier listing lst-11.12

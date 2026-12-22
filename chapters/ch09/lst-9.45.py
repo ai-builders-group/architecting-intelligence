@@ -53,10 +53,11 @@ class FactExtractor:
         
         # Patterns for different fact types
         patterns = {
-            "id": r'\b(?:ID|id|#)[\s:]*([\w-]{8,})\b',
+            "id": r'(?:\b(?:ID|id)\b[\s:]*|#)(?=[\w-]*\d)(\w[\w-]{7,})\b',
+            "code": r'\b[A-Z]{1,6}-?\d{3,}(?:-\w+)*\b',  # ID-123, TXN-88213, E4012
             "email": r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b',
             "date": r'\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b',
-            "number": r'\$[\d,]+\.?\d*|\b\d+\.?\d*%',
+            "number": r'\$\d(?:[\d,.]*\d)?|\b\d+\.?\d*%',
         }
         
         for msg in messages:
@@ -87,12 +88,13 @@ class FactExtractor:
         return unique_facts
     
     @staticmethod
-    def extract_semantic_facts(messages: List[Message]) -> List[AuthoritativeFact]:
+    def extract_semantic_facts(messages: List[Message]) -> Optional[List[AuthoritativeFact]]:
         """
         Extract semantic facts using LLM-based extraction.
         
         Captures user-provided context that is semantically critical
         but not regex-matchable (e.g., "my dog died", "I'm pregnant").
+        Returns None if the model's reply can't be read.
         """
         facts = []
         
@@ -107,7 +109,7 @@ class FactExtractor:
         
         # Extract semantic facts using cheap model
         response = client.chat.completions.create(
-            model="gemini-3-flash",
+            model="gpt-6-luna",
             messages=[{
                 "role": "system",
                 "content": (
@@ -119,24 +121,25 @@ class FactExtractor:
                 "role": "user",
                 "content": user_text
             }],
-            max_tokens=500,
+            reasoning_effort="none",  # Reasoning tokens would count against the limit
+            max_completion_tokens=500,
             response_format={"type": "json_object"}
         )
         
         import json
         try:
             extracted = json.loads(response.choices[0].message.content)
-            for item in extracted.get("facts", []):
-                if item.get("importance", 0) >= 0.7:  # High importance threshold
+            for item in extracted["facts"]:
+                if item["importance"] >= 0.7:  # High importance threshold
                     facts.append(AuthoritativeFact(
                         fact_type="semantic",
                         value=item["fact"],
                         source_message_id=user_messages[0].id,  # Approximate
-                        confidence=item.get("importance", 0.8),
+                        confidence=item["importance"],
                         verification_method="nli"
                     ))
-        except json.JSONDecodeError:
-            pass  # Extraction failed - return empty list
+        except (ValueError, TypeError, KeyError):
+            return None  # Extraction failed: not the same as "no facts"
         
         return facts
 
@@ -145,7 +148,7 @@ class VerifiedSummarizer:
     Summarize conversation segments with mandatory fact verification.
     
     Uses dual-layer verification (regex + NLI) and graceful degradation
-    to prevent memory poisoning from hallucinated or lossy compression.
+    to limit memory poisoning from hallucinated or lossy compression.
     """
     
     def __init__(self):
@@ -180,7 +183,7 @@ class VerifiedSummarizer:
         
         # Generate summary with explicit fact preservation
         response = self.client.chat.completions.create(
-            model="gemini-3-flash",
+            model="gpt-6-luna",
             messages=[
                 {
                     "role": "system",
@@ -198,10 +201,11 @@ class VerifiedSummarizer:
                     "content": f"Summarize this conversation segment:\n\n{transcript}"
                 }
             ],
-            max_tokens=300
+            reasoning_effort="none",
+            max_completion_tokens=300
         )
         
-        return response.choices[0].message.content
+        return response.choices[0].message.content or ""  # A refusal has no content
     
     def verify_summary_hybrid(
         self, 
@@ -215,6 +219,11 @@ class VerifiedSummarizer:
         
         Structured facts verified via regex (exact match).
         Semantic facts verified via NLI entailment check.
+        
+        The summary is valid only if it isn't empty, keeps every extracted fact and
+        has no ID, date, email or amount that the regex doesn't find in the transcript.
+        That compares values only: two swapped amounts can still pass. The regex
+        knows amounts written like $500 or 12%, not "500 euros".
         
         Returns:
             Verification result with preserved/missing facts
@@ -233,7 +242,7 @@ class VerifiedSummarizer:
         if semantic_facts:
             # Use NLI model to check if summary entails semantic facts
             entailment_response = self.client.chat.completions.create(
-                model="gemini-3-flash",
+                model="gpt-6-luna",
                 messages=[{
                     "role": "system",
                     "content": (
@@ -251,28 +260,35 @@ class VerifiedSummarizer:
                         "\n".join([f"- {f.value}" for f in semantic_facts])
                     )
                 }],
-                max_tokens=500,
+                reasoning_effort="none",
+                max_completion_tokens=500,
                 response_format={"type": "json_object"}
             )
             
             import json
             try:
                 nli_results = json.loads(entailment_response.choices[0].message.content)
+                # Read all verdicts first: a reply with the wrong shape fails here
+                verdicts = {r["fact"]: r for r in nli_results["results"]}
                 for fact in semantic_facts:
                     # Check if this fact was entailed
-                    fact_result = next(
-                        (r for r in nli_results.get("results", []) if r["fact"] == fact.value),
-                        None
-                    )
+                    fact_result = verdicts.get(fact.value)
                     
-                    if fact_result and fact_result.get("entailed", False):
+                    if fact_result and fact_result.get("entailed") is True:
                         preserved.append(fact)
                     else:
                         missing.append(fact)
-            except (json.JSONDecodeError, StopIteration):
+            except (ValueError, TypeError, KeyError, AttributeError):
                 # NLI check failed - assume semantic facts are missing
                 # (conservative)
                 missing.extend(semantic_facts)
+        
+        # Layer 3: values in the summary that the transcript doesn't have
+        def values(text: str) -> set[str]:
+            message = Message(id="check", role="tool", content=text, token_count=0)
+            return {f.value for f in FactExtractor.extract_structured_facts([message])}
+        
+        invented = sorted(values(summary) - values(original_transcript))
         
         # Calculate verification score
         total_facts = len(structured_facts) + len(semantic_facts)
@@ -287,16 +303,14 @@ class VerifiedSummarizer:
         else:
             entailment_score = 1.0
         
-        # Summary is valid only if ALL high-confidence facts are preserved
-        high_conf_facts = [f for f in (structured_facts + semantic_facts) if f.confidence >= 0.9]
-        high_conf_missing = [f for f in missing if f.confidence >= 0.9]
-        
-        is_valid = len(high_conf_missing) == 0
+        # Valid only if the summary isn't empty, ALL facts are preserved and none is invented
+        is_valid = bool(summary.strip()) and not missing and not invented
         
         return SummaryVerification(
             is_valid=is_valid,
             preserved_facts=preserved,
             missing_facts=missing,
+            hallucinated_content=invented,
             verification_score=score,
             entailment_score=entailment_score
         )
@@ -309,22 +323,35 @@ class VerifiedSummarizer:
         """
         Generate and verify summary with GRACEFUL DEGRADATION.
         
-        If verification fails after max retries, FALLBACK to raw history
-        and emit a cost warning rather than raising an exception.
+        If the semantic facts can't be read, or verification fails after max
+        retries, FALLBACK to raw history and emit a warning rather than
+        raising an exception. API errors still raise.
         
         Returns:
             (content, verification_result, fallback_used)
         """
+        import logging
+        
         # Extract facts (hybrid approach)
         structured_facts = self.fact_extractor.extract_structured_facts(segment.messages)
         semantic_facts = self.fact_extractor.extract_semantic_facts(segment.messages)
         
-        segment.authoritative_facts = structured_facts + semantic_facts
+        segment.authoritative_facts = structured_facts + (semantic_facts or [])
         
         original_transcript = "\n".join([
             f"{m.role.upper()}: {m.content}"
             for m in segment.messages
         ])
+        
+        if semantic_facts is None:
+            # The semantic facts are unknown, so no summary can be verified
+            logging.warning("Fact extraction gave no readable reply. Falling back to raw history.")
+            segment.fallback_used = True
+            verification = SummaryVerification(
+                is_valid=False, preserved_facts=[], missing_facts=structured_facts,
+                verification_score=0.0, entailment_score=0.0
+            )
+            return original_transcript, verification, True
         
         summary = self.summarize_segment(segment, structured_facts, semantic_facts)
         for attempt in range(max_retries + 1):
@@ -338,40 +365,44 @@ class VerifiedSummarizer:
             if verification.is_valid:
                 return summary, verification, False
             
-            # If verification failed, regenerate with explicit missing facts
+            # If verification failed, regenerate with explicit missing and invented facts
             if attempt < max_retries:
-                missing_list = "\n".join([
+                problem_list = "\n".join([
                     f"- MISSING {f.fact_type.upper()}: {f.value}"
                     for f in verification.missing_facts
-                ])
+                ] + [f"- INVENTED: {v}" for v in verification.hallucinated_content])
                 
                 # Retry with explicit correction
                 response = self.client.chat.completions.create(
-                    model="gpt-4o-mini",
+                    model="gpt-6-luna",
                     messages=[
                         {
                             "role": "system",
                             "content": (
-                                f"The previous summary was rejected because it dropped these facts:\n"
-                                f"{missing_list}\n\n"
-                                "Regenerate the summary ensuring these facts are included."
+                                "The previous summary was rejected. It was empty, or it dropped or invented these facts:\n"
+                                f"{problem_list}\n\n"
+                                "Summarize the conversation again. Include every missing fact and no invented one."
                             )
                         },
                         {
                             "role": "user",
-                            "content": summary  # Show the failed attempt
+                            "content": (  # Show the failed attempt next to its source
+                                f"CONVERSATION:\n{original_transcript}\n\n"
+                                f"PREVIOUS SUMMARY:\n{summary}"
+                            )
                         }
                     ],
-                    max_tokens=300
+                    reasoning_effort="none",
+                    max_completion_tokens=300
                 )
-                summary = response.choices[0].message.content
+                summary = response.choices[0].message.content or ""
         
         # GRACEFUL DEGRADATION: Max retries exhausted
         # Do NOT raise exception - fallback to raw history
-        import logging
         logging.warning(
             f"Summary verification failed after {max_retries} attempts. "
-            f"Missing {len(verification.missing_facts)} authoritative facts. "
+            f"Missing {len(verification.missing_facts)} authoritative facts, "
+            f"{len(verification.hallucinated_content)} invented values. "
             f"Falling back to raw history. Cost impact: +${len(original_transcript.split()) * 0.000002:.4f}"
         )
         

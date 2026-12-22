@@ -82,7 +82,7 @@ class KappaStreamProcessor:
                 chunk_id=chunk_id,
                 embedding=embedding,
                 metadata={"document_id": event.document_id,
-                          **event.metadata,
+                          **{k: v for k, v in event.metadata.items() if k != "document_id"},
                           "document_uri": event.document_uri,
                           "ingested_at": event.timestamp.isoformat(),
                           "embedding_model": self.embedding_model,

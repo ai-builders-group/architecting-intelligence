@@ -24,6 +24,7 @@ class Step(BaseModel, frozen=True):
     action: str
     tool: str
     args: dict[str, Any]
+    before: int = Field(description="Version the write expects; it is hashed")
 
 class Proposal(BaseModel):
     """A proposal whose fields cannot be reassigned; a dict inside a step
@@ -33,6 +34,8 @@ class Proposal(BaseModel):
     proposal_id: str = Field(description="Unique identifier (UUID)")
     tenant_id: str = Field(description="Tenant that owns the proposal")
     agent_id: str = Field(description="Agent that generated this proposal")
+    requested_by: str = Field(description="Who asked for it; may not approve it")
+    approver_ids: tuple[str, ...] = Field(description="Reviewers who may decide")
     timestamp: datetime = Field(default_factory=datetime.utcnow)
     
     # Core content

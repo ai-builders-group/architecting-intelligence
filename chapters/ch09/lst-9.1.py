@@ -18,7 +18,7 @@ class VisualComplexity(BaseModel):
     has_charts: bool = Field(description="Non-text visual elements detected")
     text_density: float = Field(ge=0.0, le=1.0, description="Fraction of pixels with high gradient variance")
     layout_columns: int = Field(ge=1, description="Number of detected text columns")
-    complexity_score: float = Field(ge=0.0, description="Weighted composite score")
+    complexity_score: float = Field(description="Weighted composite score, below 0 for plain prose")
     
 class PageRoute(BaseModel):
     """Decision output for routing logic."""
@@ -123,7 +123,8 @@ class LightweightTriageClassifier:
         Uses EfficientNet-B0 for fast binary classification.
         Returns (has_tables, has_charts).
         """
-        img_tensor = self.transform(image).unsqueeze(0).to(self.device)
+        # Scans can be grayscale, 1-bit or RGBA; the network needs three channels
+        img_tensor = self.transform(image.convert("RGB")).unsqueeze(0).to(self.device)
         
         with torch.no_grad():
             logits = self.model(img_tensor)
@@ -167,13 +168,22 @@ class LightweightTriageClassifier:
         # X-projection: count black pixels per column
         x_projection = binary.sum(axis=0)
         
-        # Detect valleys (white space between columns)
-        valleys = []
-        for i in range(1, len(x_projection) - 1):
-            if x_projection[i] < 0.05 * x_projection.max():
-                if x_projection[i] < x_projection[i-1] and x_projection[i] < x_projection[i+1]:
-                    valleys.append(i)
+        # Detect valleys (white space between columns): near-empty runs between
+        # inked pixel columns, so the page margins do not count
+        inked = np.flatnonzero(x_projection >= 0.05 * x_projection.max())
+        gaps = np.diff(inked) - 1
+        # Example minimum of 1.5% of the page width, wider than a word space
+        valleys = np.flatnonzero(gaps >= 0.015 * len(x_projection))
         
-        # Number of columns = valleys + 1
-        return len(valleys) + 1 if valleys else 1
+        # Number of columns = parts between valleys that are large enough for text.
+        # Bullets and list numbers are too narrow; the words of a large title cover too
+        # few rows. Example minimum: 6% of the page width and 15% of its height
+        columns = 0
+        for part in np.split(inked, valleys + 1):
+            y_projection = binary[:, part[0]:part[-1] + 1].sum(axis=1)
+            filled = y_projection >= max(0.05 * y_projection.max(), 1)
+            width = part[-1] - part[0] + 1
+            if width >= 0.06 * len(x_projection) and filled.mean() >= 0.15:
+                columns += 1
+        return max(columns, 1)
 # --8<-- [end:lst-9.1]

@@ -9,6 +9,8 @@ lst-1.12	01	excerpt	chapters/ch01/lst-1.12.py	runs
 lst-1.14	01	excerpt	chapters/ch01/lst-1.14.py	sketch
 lst-2.5	02	excerpt	chapters/ch02/lst-2.5.py	runs
 lst-2.10	02	excerpt	chapters/ch02/lst-2.10.txt	sketch
+lst-2.12	02	excerpt	chapters/ch02/lst-2.12.py	runs
+lst-2.13	02	excerpt	chapters/ch02/lst-2.13.py	needs-earlier:lst-2.12
 lst-2.18	02	excerpt	chapters/ch02/lst-2.18.txt	sketch
 lst-2.19	02	excerpt	chapters/ch02/lst-2.19.txt	sketch
 lst-3.13	03	excerpt	chapters/ch03/lst-3.13.py	runs
@@ -23,7 +25,7 @@ lst-4.7	04	excerpt	chapters/ch04/lst-4.7.txt	sketch
 lst-4.8	04	excerpt	chapters/ch04/lst-4.8.txt	sketch
 lst-4.9	04	excerpt	chapters/ch04/lst-4.9.py	runs
 lst-4.10	04	excerpt	chapters/ch04/lst-4.10.py	needs-service:llm-api-key
-lst-4.11	04	cut	chapters/ch04/lst-4.11.py	sketch
+lst-4.11	04	cut	chapters/ch04/lst-4.11.py	needs-earlier:lst-4.9
 lst-5.2	05	excerpt	chapters/ch05/lst-5.2.py	runs
 lst-5.3	05	excerpt	chapters/ch05/lst-5.3.py	runs
 lst-5.4	05	excerpt	chapters/ch05/lst-5.4.py	needs-service:llm-api-key

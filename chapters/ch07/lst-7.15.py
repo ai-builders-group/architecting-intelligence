@@ -23,13 +23,25 @@ class ProposalStorage(ABC):
         ...
     
     @abstractmethod
-    async def get_pending_proposal(self, workflow_id: str) -> Optional[PendingProposal]:
-        """Check if a proposal is pending notification."""
+    async def get_proposal(
+        self, tenant_id: str, workflow_id: str, proposal_hash: str
+    ) -> Optional[ProposalContext]:
+        """Read a saved proposal, so a decision can be checked before it is stored."""
         ...
     
     @abstractmethod
-    async def mark_pending(self, workflow_id: str, notification_id: str) -> bool:
+    async def get_pending_proposal(self, proposal: ProposalContext) -> Optional[PendingProposal]:
+        """Check if this exact proposal is pending; one run may ask more than once."""
+        ...
+    
+    @abstractmethod
+    async def mark_pending(self, proposal: ProposalContext, notification_id: str) -> bool:
         """Set the pending mark if absent; True only for the caller that set it."""
+        ...
+    
+    @abstractmethod
+    async def clear_pending(self, proposal: ProposalContext) -> None:
+        """Undo mark_pending and save_proposal after a failed notification."""
         ...
     
     @abstractmethod
@@ -58,8 +70,11 @@ class RedisProposalStorage(ProposalStorage):
         self.redis = redis_client
         self.ttl = ttl_seconds
     
+    def _key(self, kind: str, proposal: ProposalContext) -> str:
+        return f"{kind}:{proposal.tenant_id}:{proposal.workflow_id}:{proposal.content_hash}"
+    
     async def save_proposal(self, proposal: ProposalContext) -> None:
-        key = f"proposal:{proposal.workflow_id}"
+        key = self._key("proposal", proposal)
         if not await self.redis.set(
             key,
             proposal.model_dump_json(),
@@ -68,24 +83,36 @@ class RedisProposalStorage(ProposalStorage):
         ):
             raise ValueError("proposal already stored")
     
-    async def get_pending_proposal(self, workflow_id: str) -> Optional[PendingProposal]:
-        key = f"pending:{workflow_id}"
+    async def get_proposal(
+        self, tenant_id: str, workflow_id: str, proposal_hash: str
+    ) -> Optional[ProposalContext]:
+        key = f"proposal:{tenant_id}:{workflow_id}:{proposal_hash}"
+        data = await self.redis.get(key)
+        if data:
+            return ProposalContext.model_validate_json(data)
+        return None
+    
+    async def get_pending_proposal(self, proposal: ProposalContext) -> Optional[PendingProposal]:
+        key = self._key("pending", proposal)
         data = await self.redis.get(key)
         if data:
             return PendingProposal.model_validate_json(data)
         return None
     
-    async def mark_pending(self, workflow_id: str, notification_id: str) -> bool:
-        key = f"pending:{workflow_id}"
+    async def mark_pending(self, proposal: ProposalContext, notification_id: str) -> bool:
+        key = self._key("pending", proposal)
         pending = PendingProposal(
-            workflow_id=workflow_id,
+            workflow_id=proposal.workflow_id,
             notification_id=notification_id,
             created_at=datetime.utcnow(),
         )
         return bool(await self.redis.set(key, pending.model_dump_json(), ex=self.ttl, nx=True))
     
+    async def clear_pending(self, proposal: ProposalContext) -> None:
+        await self.redis.delete(self._key("pending", proposal), self._key("proposal", proposal))
+    
     async def get_decision(self, proposal: ProposalContext) -> Optional[HumanDecision]:
-        key = f"decision:{proposal.tenant_id}:{proposal.workflow_id}:{proposal.content_hash}"
+        key = self._key("decision", proposal)
         data = await self.redis.get(key)
         if data:
             return HumanDecision.model_validate_json(data)

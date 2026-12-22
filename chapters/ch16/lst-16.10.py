@@ -64,9 +64,8 @@ DEFAULT_ROLLOUT_POLICY: list[TrafficPolicy] = [
     TrafficPolicy(
         phase=RolloutPhase.FULL,
         green_traffic_pct=100.0,
-        min_duration_minutes=0,
-        max_error_rate_delta_pct=5.0,  # Illustrative: wider tolerance at full
-        # traffic (noise)
+        min_duration_minutes=0,         # completes once min_sample_count is met
+        max_error_rate_delta_pct=2.0,   # vs the pinned HALF-phase blue baseline
         max_latency_p95_delta_ms=50.0,
         min_quality_score_delta=-0.03,
         min_sample_count=100_000,

@@ -11,18 +11,25 @@ class Step(BaseModel):
     confidence: ConfidenceSignals
 
 class Proposal(BaseModel):
-    """Batch of uncertain steps presented to human for approval."""
+    """The whole staged plan, shown once, with the escalated steps highlighted."""
     steps: list[Step]
+    highlight: list[Step]
     risk_score: float = Field(ge=0.0, le=1.0)
     rationale: str
+    # Covers tenant, run, ordered actions, arguments and preconditions,
+    # automatic steps included.
+    content_hash: str
 
 async def execute_with_coalescing(
     plan: list[Step],
     escalation_policy: EscalationPolicy,
 ) -> None:
     """
-    Stage the plan without side effects, batch uncertain steps into one proposal,
-    and commit the staged plan only on approval.
+    Stage every step without side effects and show the reviewer the whole plan
+    once, with the escalated steps highlighted. At commit, the approved hash must
+    match the exact snapshot being applied and each precondition must still hold
+    on live state; any change needs a new review. A timeout or rejection commits
+    nothing. With no escalation, policy alone governs the plan.
     """
     proposal_buffer: list[Step] = []
     staged: list[Step] = []
@@ -36,21 +43,21 @@ async def execute_with_coalescing(
         )
         
         if escalate:
-            proposal_buffer.append(step)
+            proposal_buffer.append(staged[-1])
     
-    # If any step was uncertain, pause and request batch approval
+    # If any step was uncertain, pause and show the whole plan once
+    approved_hash = None
     if proposal_buffer:
-        proposal = Proposal(
-            steps=proposal_buffer,
-            risk_score=calculate_risk(proposal_buffer),
-            rationale="Multiple steps flagged for review"
-        )
-        
+        proposal = build_proposal(staged, highlight=proposal_buffer)
         decision = await ask_human(proposal, timeout_seconds=3600)
         
         if decision is None or not decision.approved:
             return  # nothing was applied
+        if decision.proposal_hash != proposal.content_hash:
+            raise PermissionError("wrong plan")
+        approved_hash = decision.proposal_hash
 
-    # Approved, or nothing was escalated: commit the staged plan
-    await commit_steps(staged)
+    # commit_steps re-checks the hash against the snapshot and each precondition
+    # against live state before applying anything
+    await commit_steps(staged, required_hash=approved_hash)
 # --8<-- [end:lst-7.28]

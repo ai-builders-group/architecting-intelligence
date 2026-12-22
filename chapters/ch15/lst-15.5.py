@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, UTC
 from enum import Enum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -26,7 +26,8 @@ class KnowledgeType(str, Enum):
 
 
 class BreakevenAnalysis(BaseModel):
-    breakeven_days: float = Field(gt=0, description="Days until fine-tuning cost breaks even.")
+    breakeven_days: Annotated[float, Field(gt=0)] | Literal["NEVER"] = Field(
+        description="Days until fine-tuning cost breaks even, or NEVER.")
 
 
 class FailureModeAnalysis(BaseModel):
@@ -125,6 +126,8 @@ class PhysicsConstraint(BaseModel):
         description="Number of adapters maintained in HBM hot-pool. "
         "Determines LRU eviction frequency.",
     )
+    # Cold swaps that can queue on one PCIe link; the budget covers all of them.
+    max_serial_cold_swaps: int = Field(ge=0, strict=True)
     adapter_size_gb: float = Field(
         default=0.0168, gt=0, description="LoRA adapter size (GB).")
     pcie_bandwidth_gb_s: float = Field(
@@ -219,6 +222,14 @@ class FineTuningADR(BaseModel):
     )
 
     @model_validator(mode="after")
+    def _reject_never_breakeven(self) -> "FineTuningADR":
+        is_ft = self.recommended_strategy.name.startswith("FINE_TUNING_")
+        economics = self.breakeven_analysis
+        if is_ft and economics and economics.breakeven_days == "NEVER":
+            raise ValueError("FINE_TUNING_* cannot have breakeven_days NEVER")
+        return self
+
+    @model_validator(mode="after")
     def _require_breakeven(self) -> "FineTuningADR":
         is_ft = self.recommended_strategy.name.startswith("FINE_TUNING_")
         if is_ft and self.breakeven_analysis is None:
@@ -237,7 +248,7 @@ class FineTuningADR(BaseModel):
     def _check_swap_budget(self) -> "FineTuningADR":
         pc = self.physics_constraint
         t_swap_ms = pc.adapter_size_gb / pc.pcie_bandwidth_gb_s * 1000
-        if pc.swap_latency_budget_ms <= t_swap_ms:
-            raise ValueError("swap_latency_budget_ms must exceed T_swap")
+        if pc.swap_latency_budget_ms <= pc.max_serial_cold_swaps * t_swap_ms:
+            raise ValueError("budget must exceed serial cold-load time")
         return self
 # --8<-- [end:lst-15.5]

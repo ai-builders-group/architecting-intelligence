@@ -146,15 +146,16 @@ class TriageRouter:
         
         return selected_tier, result
     
-    def report_outcome(self, result: TriageResult, success: bool) -> None:
+    def report_outcome(self, result: TriageResult, judge_agrees: bool) -> None:
         """
         Record the actual outcome of a routing decision for calibration tracking.
         
         Args:
             result: The original TriageResult from get_tier().
-            success: Whether the selected tier successfully completed the task.
+            judge_agrees: Whether a judge label for this request names the predicted tier.
+                Not whether the task succeeded: on a fallback another tier did the work.
         """
-        self._calibration_buffer.append((result.confidence, success))
+        self._calibration_buffer.append((result.confidence, judge_agrees))
         
         # Trigger calibration check every 1000 decisions
         if len(self._calibration_buffer) >= 1000:

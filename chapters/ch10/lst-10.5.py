@@ -9,6 +9,7 @@ async def corrective_rag_pipeline(
     relevance_threshold: float = 0.7,
     *,
     tenant_id: str,
+    acl_groups: list[str],
 ) -> RetrievalContext:
     """CRAG: Grade → Filter → (Optional Fallback)."""
     
@@ -17,7 +18,7 @@ async def corrective_rag_pipeline(
     
     # Stage 1: Retrieve
     context = await retriever.retrieve_with_parent_expansion(
-        query, tenant_id=tenant_id, top_k=10)
+        query, tenant_id=tenant_id, top_k=10, acl_groups=acl_groups)
     
     # Stage 2: Grade each document
     grading_tasks = [
@@ -33,14 +34,17 @@ async def corrective_rag_pipeline(
                 and grade.confidence >= relevance_threshold)
     ]
     
-    # Stage 4: No relevant docs -> fail loudly (or call a web-search fallback)
+    # Stage 4: No relevant docs -> fail loudly (or, if the tenant
+    # opted in, call a web-search fallback)
     if not filtered_docs:
+        # No query text: traces and logs record exception messages
         raise NoRelevantDocumentsError(
-            f"No relevant documents for query: {query!r}")
+            f"None of {len(grades)} documents passed the grading")
     
     return RetrievalContext(
         query=query,
         documents=filtered_docs,
+        # Rough estimate: whitespace word count, not tokenizer tokens
         total_tokens=sum(len(d.content.split()) for d in filtered_docs),
         retrieval_latency_ms=context.retrieval_latency_ms,
         strategy="crag_filtered",

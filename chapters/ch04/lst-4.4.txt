@@ -1,9 +1,9 @@
 # chapters/ch04/lst-4.4.txt
 from pydantic import BaseModel, Field, field_validator
 from typing import Annotated
-import structlog
+import logging
 
-logger = structlog.get_logger()
+logger = logging.getLogger(__name__)
 
 class TierCostProfile(BaseModel):
     """
@@ -46,18 +46,18 @@ class NRBResult(BaseModel):
     continuous economic analysis and router tuning.
     """
     net_routing_benefit_usd: float = Field(..., description="The calculated NRB (positive = route, negative = bypass).")
-    expected_savings_usd: float = Field(..., description="Expected savings if lower tier succeeds.")
+    expected_savings_usd: float = Field(..., description="Gross saving on requests that skip fallback, including missed errors.")
     expected_penalty_usd: float = Field(..., description="Expected penalty if lower tier fails.")
     router_tax_usd: float = Field(..., description="Fixed cost of the routing decision.")
     decision: str = Field(..., description="Recommended action: 'ROUTE_LOW' or 'USE_HIGH'.")
-    breakeven_probability: Annotated[float, Field(ge=0.0, le=1.0)] = Field(
-        ..., 
-        description="Minimum success probability required for routing to be viable."
+    breakeven_probability: float | None = Field(
+        ...,
+        description="Rising threshold, possibly outside [0, 1]. None if slope is nonpositive."
     )
 
 class NRBCalculator:
     """
-    Production-grade Net Routing Benefit calculator.
+    Illustrative net routing benefit calculator.
     
     This class implements the complete economic decision model
     for Intelligence Arbitrage, accounting for API costs, latency
@@ -103,7 +103,10 @@ class NRBCalculator:
         self,
         task: TaskProfile,
         tier_low: TierCostProfile,
-        tier_high: TierCostProfile
+        tier_high: TierCostProfile,
+        *,
+        d: float,
+        C_silent: float,
     ) -> NRBResult:
         """
         Execute the complete NRB calculation.
@@ -112,6 +115,8 @@ class NRBCalculator:
             task: The task's token and latency profile.
             tier_low: The lower-cost tier being evaluated.
             tier_high: The baseline (fail-safe) tier.
+            d: Fraction of failures that trigger fallback.
+            C_silent: Loss in USD per undetected failure.
         
         Returns:
             NRBResult containing the decision and full cost breakdown.
@@ -134,14 +139,21 @@ class NRBCalculator:
         
         # Expected benefit and penalty
         P_low = tier_low.success_probability
-        expected_savings = P_low * delta_C
-        expected_penalty = (1 - P_low) * C_penalty
+        # Caller supplies detection share d and loss per silent error.
+        if not (0 <= d <= 1 and 0 <= C_silent < float("inf")):
+            raise ValueError("invalid detection share or loss")
+        missed = (1 - P_low) * (1 - d)
+        expected_savings = (P_low + missed) * delta_C
+        loss = d * C_penalty + (1 - d) * C_silent
+        expected_penalty = (1 - P_low) * loss
         
         # Net Routing Benefit
         nrb = expected_savings - expected_penalty - C_router
         
         # Breakeven probability
-        breakeven_prob = (C_penalty + C_router) / (delta_C + C_penalty)
+        slope = d * delta_C + loss
+        breakeven_prob = ((loss + C_router - (1 - d) * delta_C) / slope
+                          if slope > 0 else None)
         
         # Decision logic
         decision = "ROUTE_LOW" if nrb > 0 else "USE_HIGH"
@@ -152,16 +164,13 @@ class NRBCalculator:
             expected_penalty_usd=expected_penalty,
             router_tax_usd=C_router,
             decision=decision,
-            breakeven_probability=min(breakeven_prob, 1.0)  # Cap at 1.0 for numerical stability
+            breakeven_probability=breakeven_prob
         )
         
         logger.info(
             "nrb.calculated",
-            tier_low=tier_low.tier_name,
-            tier_high=tier_high.tier_name,
-            nrb=f"${nrb:.4f}",
-            decision=decision,
-            breakeven_prob=f"{breakeven_prob:.2%}"
+            extra=dict(tier_low=tier_low.tier_name, tier_high=tier_high.tier_name,
+                       d=d, silent_loss_usd=C_silent, **result.model_dump())
         )
         
         return result

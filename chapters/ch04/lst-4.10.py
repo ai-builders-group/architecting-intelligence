@@ -15,7 +15,7 @@ class HybridRouter:
     def __init__(
         self,
         embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
-        llm_model: str = "gpt-4o-mini",
+        llm_model: str = "gpt-6-luna",
         semantic_threshold: float = 0.92,
         confidence_threshold: float = 0.85
     ):
@@ -67,7 +67,7 @@ class HybridRouter:
     def _semantic_route(self, query: str) -> Optional[tuple[IntentClass, float]]:
         """
         Stage 1: Fast vector similarity search.
-        Returns (intent, confidence) if similarity > threshold, else None.
+        Returns (intent, confidence) if similarity >= threshold, else None.
         """
         query_embedding = self.embedder.encode([query], convert_to_numpy=True)[0]
         
@@ -101,10 +101,19 @@ class HybridRouter:
                 {"role": "user", "content": query}
             ],
             response_format=RoutingDecision,
-            temperature=0.0  # Deterministic for routing
+            reasoning_effort="none",  # temperature needs this
+            temperature=0.0  # Low variance for routing
         )
         
-        return response.choices[0].message.parsed
+        decision = response.choices[0].message.parsed
+        if decision is None:  # a refusal: confidence 0.0 sends it to SUPPORT
+            return RoutingDecision(
+                reasoning="The model refused to classify the query.",
+                intent=IntentClass.SUPPORT,
+                confidence=0.0,
+                entities=[]
+            )
+        return decision
     
     def route(self, query: str) -> RoutingDecision:
         """
@@ -121,13 +130,17 @@ class HybridRouter:
             return RoutingDecision(
                 reasoning=f"High semantic similarity ({confidence:.2f}) to canonical '{intent}' examples.",
                 intent=intent,
-                confidence=confidence,
-                entities={}
+                confidence=min(confidence, 1.0),  # float32 can give 1.0000001
+                entities=[]
             )
         
         # Stage 2: Fall back to LLM classifier
         llm_result = self._generative_route(query)
         
+        # An ADVERSARIAL result keeps its refusal route at any confidence
+        if llm_result.intent == IntentClass.ADVERSARIAL:
+            return llm_result
+
         # Safety check: if LLM confidence is too low, fall back to SUPPORT and
         # flag it in reasoning
         if llm_result.confidence < self.confidence_threshold:

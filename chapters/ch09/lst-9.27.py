@@ -82,6 +82,11 @@ class FailsafeRateLimiter:
         """
         deadline = time.time() + timeout_sec
         
+        # After a full window in fallback, let the next call test Redis again
+        if self.fallback_mode and time.time() - self.fallback_since >= self.window:
+            self.fallback_mode = False
+            self.redis_failures = self.redis_timeout_threshold - 1
+        
         while time.time() < deadline:
             # Try distributed rate limiter first
             if not self.fallback_mode:
@@ -102,6 +107,7 @@ class FailsafeRateLimiter:
                     if self.redis_failures >= self.redis_timeout_threshold:
                         self.fallback_mode = True
                         self._log_fallback_activation()
+                        self.fallback_since = time.time()
                     
                     # Continue to fallback logic
             

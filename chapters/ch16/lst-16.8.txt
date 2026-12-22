@@ -65,6 +65,7 @@ class RejectionCode(StrEnum):
     FENCE_UNCONFIRMED = "fence_unconfirmed"
     BUDGET_EXHAUSTED = "budget_exhausted"
     RESPONSE_RECEIPT_FAILED = "response_receipt_failed"
+    CONTEXT_MISMATCH = "context_mismatch"
 
 
 class EvidenceReference(StrictRecord):
@@ -555,7 +556,10 @@ def _record_terminal(
     try:
         receipt = wal.commit_terminal(context, code, cause_code, cleanup)
     except AcknowledgementTimeout:
-        receipt = wal.query_terminal(context.idempotency_key)
+        try:
+            receipt = wal.query_terminal(context.idempotency_key)
+        except (WALFault, OSError):
+            receipt = None  # outcome unknown; the rejection stands without a receipt
     except (WALFault, OSError):
         pass
     return Rejected(code, context, cause_code, receipt, cleanup)
@@ -569,7 +573,10 @@ def _selection(
     try:
         return wal.commit_selection(context, binding)
     except AcknowledgementTimeout:
-        return wal.query_selection(context.idempotency_key)
+        try:
+            return wal.query_selection(context.idempotency_key)
+        except (WALFault, OSError):
+            return None  # outcome unknown; treat as unavailable
     except (WALFault, OSError):
         return None
 
@@ -603,14 +610,14 @@ def _cleanup(
     try:
         admitted.reservation.release()
         released = True
-    except (RuntimeError, OSError) as exc:
+    except (ResidencyFault, RuntimeError, OSError) as exc:
         errors.append(f"reservation:{type(exc).__name__}")
 
     discarded = False
     try:
         admitted.artifact.discard()
         discarded = True
-    except (RuntimeError, OSError) as exc:
+    except (ArtifactFault, RuntimeError, OSError) as exc:
         errors.append(f"artifact:{type(exc).__name__}")
 
     return CleanupOutcome(
@@ -643,6 +650,8 @@ def _reject_admitted(
     return _record_terminal(wal, context, code, cleanup=cleanup)
 
 
+# Caller precondition: the tenant may use every selected candidate, the
+# default and each fallback (Chapter 14). admit does not check it.
 def admit(
     manifest: AdapterManifest,
     snapshot: AuthenticatedRegistrySnapshot,
@@ -663,6 +672,8 @@ def admit(
             context,
             RejectionCode.SELECTION_WAL_UNAVAILABLE,
         )
+    if context.selected_adapter_id != manifest.adapter_id:
+        return _record_terminal(wal, context, RejectionCode.INCOMPATIBLE_MANIFEST)
     now = utc_now() if at is None else at
     try:
         current = verifier.confirm(snapshot, at=now)
@@ -693,7 +704,7 @@ def admit(
     if isinstance(observed, RejectionCode):
         try:
             artifact.discard()
-        except (RuntimeError, OSError):
+        except (ArtifactFault, RuntimeError, OSError):
             pass
         return _record_terminal(wal, context, observed)
     try:
@@ -701,7 +712,7 @@ def admit(
     except (ResidencyFault, OSError):
         try:
             artifact.discard()
-        except (RuntimeError, OSError):
+        except (ArtifactFault, RuntimeError, OSError):
             pass
         return _record_terminal(wal, context, RejectionCode.RESIDENCY_UNAVAILABLE)
     return Accepted(
@@ -730,6 +741,17 @@ def realize(
     at: datetime.datetime | None = None,
 ) -> Accepted[Realized] | Rejected:
     now = utc_now() if at is None else at
+    # The attempt must be the one admitted: bind the whole immutable context
+    # (deadline and budget included) before anything else is read from it.
+    selected = admitted.selection_receipt.context
+    if context != selected:
+        return _reject_admitted(
+            wal,
+            selected,
+            RejectionCode.CONTEXT_MISMATCH,
+            admitted,
+        )
+    context = selected
     try:
         current = verifier.revalidate(admitted, at=now)
     except (VerifierFault, OSError):
@@ -830,7 +852,10 @@ def realize(
     try:
         receipt = wal.commit_realized(context, prepared, binding, evidence)
     except AcknowledgementTimeout:
-        receipt = wal.query_realized(context.idempotency_key)
+        try:
+            receipt = wal.query_realized(context.idempotency_key)
+        except (WALFault, OSError):
+            receipt = None  # outcome unknown, enter cleanup below
         if receipt is None:
             return _reject_admitted(
                 wal,
@@ -885,7 +910,10 @@ def record_response(
     try:
         receipt = wal.commit_response(context, published)
     except AcknowledgementTimeout:
-        receipt = wal.query_response(context.idempotency_key)
+        try:
+            receipt = wal.query_response(context.idempotency_key)
+        except (WALFault, OSError):
+            receipt = None  # outcome unknown, same path as no receipt
         if receipt is None:
             return _record_terminal(
                 wal,

@@ -36,7 +36,7 @@ class SelectivityHistogram(BaseModel):
                 self.single_counts[field][str(value)] += 1
         
         # Update pairwise counts (all combinations)
-        fields = list(metadata.items())
+        fields = sorted(metadata.items())  # By name, so a pair has one key
         for i, (field1, val1) in enumerate(fields):
             for field2, val2 in fields[i+1:]:
                 if val1 is not None and val2 is not None:
@@ -59,6 +59,9 @@ class SelectivityHistogram(BaseModel):
         
         if self.total_documents == 0:
             return 0.0
+        
+        # Same field order as update(), so a tracked pair is always found
+        filters = sorted(filters, key=lambda f: f[0])
         
         # Single filter
         if len(filters) == 1:

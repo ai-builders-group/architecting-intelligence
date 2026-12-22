@@ -1,3 +1,4 @@
 -r core.txt
 asyncpg>=0.29
 sqlalchemy>=2.0
+pydantic_core

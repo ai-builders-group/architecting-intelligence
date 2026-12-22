@@ -88,8 +88,9 @@ class SpeculativeExecutor:
         in_gray_zone = gray_zone_lower <= confidence < gray_zone_upper
         timeout_seconds = fast_tier_timeout_ms / 1000
         
-        if not in_gray_zone or not side_effect_free:
-            # High confidence: use predicted tier only
+        if (not in_gray_zone or not side_effect_free
+                or predicted_tier == TierLevel.REASONER):
+            # Direct: high confidence, a side effect, or Reasoner predicted
             metadata["strategy"] = "direct"
             result = await self._execute_single(
                 predicted_tier, prompt, tenant_id, request_id, attempt=1)

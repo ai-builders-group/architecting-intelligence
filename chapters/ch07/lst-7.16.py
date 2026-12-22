@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 from pydantic import BaseModel
 from langgraph.graph import StateGraph, END
-from langgraph.checkpoint.postgres import AsyncPostgresSaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 
 class HumanInterruptSignal(Exception):
@@ -63,13 +63,16 @@ def create_human_approval_node(human_tool: HumanTool):
             # If we reach here, the human has responded
             
             # Log for observability (Chapter 31)
-            state.trace.append({
+            entry = {
                 "node": "human_approval",
                 "decision": decision.model_dump(),
                 "timestamp": decision.decided_at.isoformat(),
-            })
+            }
             
-            return {"human_decision": decision, "approved": decision.approved}
+            # LangGraph saves only what a node returns, so trace is returned too.
+            # If your trace field has an append reducer, return [entry] alone.
+            return {"human_decision": decision, "approved": decision.approved,
+                    "trace": [*state.trace, entry]}
         
         except HumanInterruptSignal as interrupt:
             # This is NOT an error—it's a control signal
@@ -88,16 +91,20 @@ def build_graph(human_tool: HumanTool, pool) -> StateGraph:
     graph.add_node("human_approval", create_human_approval_node(human_tool))
     graph.add_node("execute", execution_node)
     
-    # Conditional edge based on confidence
-    def should_escalate(state: AgentState) -> str:
-        if should_escalate_logic(state.confidence_signals):
+    # Conditional edge: a mandatory review always reaches a person
+    def route_after_reason(state: AgentState) -> str:
+        if state.mandatory_review:  # set by a hard risk rule, as in Listing 7.4
             return "human_approval"
-        else:
-            return "execute"
+        # Listing 7.1 returns a pair (escalate, reason); the pair itself is always true
+        # 0.4 sends any split between five samples to a person. Listing 7.1 has the
+        # same default; it is set here so that you see this gate's limit. Set your own.
+        escalate, _reason = should_escalate(
+            state.confidence_signals, EscalationPolicy(max_entropy=0.4))
+        return "human_approval" if escalate else "execute"
     
     graph.add_conditional_edges(
         "reason",
-        should_escalate,
+        route_after_reason,
         {
             "human_approval": "human_approval",
             "execute": "execute",
@@ -121,6 +128,7 @@ def build_graph(human_tool: HumanTool, pool) -> StateGraph:
     )
     
     graph.set_entry_point("retrieve")
+    graph.add_edge("retrieve", "reason")
     
     # CRITICAL: Use a durable checkpointer (not MemorySaver in production)
     # interrupt_before is not needed: the signal ends the invoke call, and the

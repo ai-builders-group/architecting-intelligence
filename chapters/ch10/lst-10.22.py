@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 class CommunityResult(BaseModel):
     community_id: int
-    member_count: int
+    member_count: int  # From run_leiden_gds: the number of communities, not of members
     modularity: float
 
 async def run_leiden_gds(

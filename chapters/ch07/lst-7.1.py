@@ -12,7 +12,7 @@ class ConfidenceSignals(BaseModel):
 
 class EscalationPolicy(BaseModel):
     """Thresholds for escalation decision."""
-    max_entropy: float = Field(default=2.0)
+    max_entropy: float = Field(default=0.4)  # nats; with up to 7 samples any split escalates
     max_novelty: float = Field(default=0.8)
     allow_tool_ambiguity: bool = Field(default=False)
     timeout_seconds: int = Field(default=3600, description="Human SLA")

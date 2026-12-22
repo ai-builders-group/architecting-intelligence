@@ -33,11 +33,19 @@ class EmailNotifier(HumanNotifier):
         smtp_port: int,
         from_addr: str,
         to_addrs: list[str],
+        review_page_url: str,
     ):
+        """
+        Args:
+            review_page_url: Your signed-in review page, e.g.
+                "https://app.example.com/review". It shows the run's pending
+                proposal and POSTs the decision to the endpoint of Listing 7.19.
+        """
         self.smtp_host = smtp_host
         self.smtp_port = smtp_port
         self.from_addr = from_addr
         self.to_addrs = to_addrs
+        self.review_page_url = review_page_url.rstrip("/")
     
     async def send_proposal(
         self,
@@ -46,8 +54,10 @@ class EmailNotifier(HumanNotifier):
     ) -> str:
         """
         Send a plaintext email with a link to the authenticated review page.
+        
+        The link is not callback_url: that endpoint takes only a POST.
         """
-        review_url = callback_url
+        review_url = f"{self.review_page_url}/{proposal.workflow_id}"
         
         body = f"""
 Agent Approval Request

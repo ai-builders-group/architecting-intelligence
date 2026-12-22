@@ -1,6 +1,6 @@
 # Instruction adherence under context pressure (lst-5.4)
 
-Adds token-counted distractor context, calls a model, and records whether its response includes the injected document citation.
+Adds token-counted distractor context, calls a model, and records whether its response uses the required citation format.
 
 - **Chapter:** 05
 - **Class:** Needs service llm-api-key

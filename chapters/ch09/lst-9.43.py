@@ -14,7 +14,7 @@ class Message(BaseModel):
     timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     token_count: int
     embedding: List[float] | None = None
-    is_authoritative: bool = False  # True for tool outputs, human edits
+    is_authoritative: bool = False  # Set for human edits; user and tool always count
     is_pinned: bool = False  # Immunity from eviction
     pin_turns_remaining: int = 0  # Countdown for temporary pins
     
@@ -23,7 +23,7 @@ class EvictionConfig(BaseModel):
     similarity_weight: float = Field(default=0.6, ge=0.0, le=1.0)
     recency_weight: float = Field(default=0.3, ge=0.0, le=1.0)
     authority_weight: float = Field(default=0.1, ge=0.0, le=1.0)
-    decay_rate: float = Field(default=0.05, ge=0.0, le=1.0)
+    decay_rate: float = Field(default=0.05, ge=0.0, le=1.0, description="Per minute of age")
     
     # Watermark thresholds
     high_watermark: float = Field(default=0.8, ge=0.5, le=0.95)
@@ -44,7 +44,7 @@ class MemoryPressureState(BaseModel):
     """Tracks current memory utilization and pressure state."""
     current_tokens: int
     max_tokens: int
-    utilization: float = Field(ge=0.0, le=1.0)
+    utilization: float = Field(ge=0.0)  # above 1.0 when over budget
     is_high_pressure: bool
     needs_eviction: bool
     
@@ -100,6 +100,7 @@ class HysteresisSemanticLRU:
         
         Uses watermark-based triggering and vectorized scoring.
         Respects pinned messages to prevent retrieval-triggered thrashing.
+        Call it once per turn: every call also counts one turn off each pin.
         
         Args:
             history: Full conversation history
@@ -108,11 +109,13 @@ class HysteresisSemanticLRU:
         Returns:
             (retained_messages, evicted_messages, pressure_state)
         """
-        # Decrement pin counters
-        self.decrement_pin_counters(history)
-        
         # Check pressure first (cheap operation)
         pressure = self.check_pressure(history)
+        
+        # Separate pinned and unpinned messages, then count down: in this order
+        # a pin of K turns holds for K calls
+        pinned_messages, unpinned_messages = self._split_pinned(history)
+        self.decrement_pin_counters(history)
         
         if not pressure.needs_eviction:
             # Below high watermark - skip eviction entirely
@@ -121,9 +124,6 @@ class HysteresisSemanticLRU:
         # High pressure detected - perform eviction
         if not history:
             return [], [], pressure
-        
-        # Separate pinned and unpinned messages
-        pinned_messages, unpinned_messages = self._split_pinned(history)
         
         if not unpinned_messages:
             # All messages are pinned - cannot evict
@@ -187,7 +187,7 @@ class HysteresisSemanticLRU:
         Args:
             messages: List of messages to score
             query_embedding: Query vector (d,)
-            current_turn: Current conversation turn number
+            current_turn: Not used; recency fades by the clock, per minute
         
         Returns:
             scores: Array of retention scores (N,)
@@ -223,7 +223,10 @@ class HysteresisSemanticLRU:
         recencies = np.exp(-self.config.decay_rate * time_deltas)
         
         # 3. AUTHORITY COMPONENT (Vectorized binary mask)
-        authorities = np.array([1.0 if m.is_authoritative else 0.0 for m in messages])
+        authorities = np.array([
+            1.0 if m.is_authoritative or m.role in ("user", "tool") else 0.0
+            for m in messages
+        ])
         
         # 4. WEIGHTED COMBINATION (Single vectorized operation)
         scores = (

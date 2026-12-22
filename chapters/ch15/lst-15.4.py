@@ -13,8 +13,8 @@ class InfrastructureProfile(BaseModel):
     """Physical deployment constraints for fine-tuned adapter serving."""
 
     gpu_hourly_cost_usd: float = Field(
-        description="On-demand GPU reservation cost (USD/hour). "
-        "A100-80GB: ~$3.00/hr single-tenant. Use $3.00/M for S-LoRA pooled.",
+        description="On-demand GPU reservation cost (USD/hour), whole GPU. "
+        "A100-80GB: ~$3.00/hr. tenants_sharing_gpu divides it; do not divide twice.",
         gt=0,
     )
     tenants_sharing_gpu: int = Field(
@@ -30,7 +30,7 @@ class InfrastructureProfile(BaseModel):
         gt=0,
     )
     lora_adapter_size_mb: float = Field(
-        default=134.0,
+        default=80.0,
         description="LoRA adapter size in MB (rank=16, 7B model, FP16).",
         gt=0,
     )
@@ -43,7 +43,7 @@ class InfrastructureProfile(BaseModel):
     @property
     def swap_latency_ms(self) -> float:
         """PCIe transfer time for one adapter swap (ms)."""
-        return (self.lora_adapter_size_mb / (self.pcie_bandwidth_gb_per_s * 1024)) * 1000
+        return (self.lora_adapter_size_mb / (self.pcie_bandwidth_gb_per_s * 1000)) * 1000
 
 
 class BreakevenAnalysis(BaseModel):
@@ -123,7 +123,9 @@ class BreakevenAnalysis(BaseModel):
             return "NEVER"
         return self.fine_tuning_capex_usd / daily_rag_savings
 
-    def total_cost_after_n_days(self, n_days: int) -> dict[str, float]:
+    def total_cost_after_n_days(
+        self, n_days: int
+    ) -> dict[str, float | Literal["NEVER"]]:
         """Return total cost for each strategy after n_days."""
         rag_total = n_days * self.rag_cost_per_day_usd
         ft_total = (
@@ -149,10 +151,11 @@ _single_tenant = BreakevenAnalysis(
     rag_cost_per_query_usd=0.00125,
     queries_per_day=1_000,
 )
-# C_idle = $72/day; RAG saves $1.25/day → breakeven = NEVER
+# C_idle = $72/day; RAG costs only $1.25/day → breakeven = NEVER
 # _single_tenant.breakeven_days → "NEVER"
 # _single_tenant.total_cost_after_n_days(365) →
-#   {"rag_usd": 456.25, "fine_tune_usd": 26780.0, "delta_usd": 26323.75}
+#   {"rag_usd": 456.25, "fine_tune_usd": 26781.82, "delta_usd": 26325.57}
+#   (round() drops half a cent here; the book rounds it up)
 
 # ---------------------------------------------------------------------------
 # Worked Example B: S-LoRA Multi-Tenant (M=100)
@@ -166,8 +169,8 @@ _slora_pooled = BreakevenAnalysis(
     rag_cost_per_query_usd=0.00125,
     queries_per_day=1_000,
 )
-# C_idle = $72/100 = $0.72/day; RAG cost = $1.25/day → saves $0.53/day
-# _slora_pooled.breakeven_days → 943 days ≈ 2.6 years
+# C_idle $0.72 + tokens $0.005 = $0.725/day; RAG $1.25/day → saves $0.525/day
+# _slora_pooled.breakeven_days → 952.38 days ≈ 2.6 years
 # _slora_pooled.total_cost_after_n_days(365) →
-#   {"rag_usd": 456.25, "fine_tune_usd": 762.8, "delta_usd": 306.55}
+#   {"rag_usd": 456.25, "fine_tune_usd": 764.62, "delta_usd": 308.38}
 # --8<-- [end:lst-15.4]

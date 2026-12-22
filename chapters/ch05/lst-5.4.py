@@ -23,13 +23,13 @@ class DilutionResult(BaseModel):
     """
     Measurement of instruction adherence.
     """
-    context_length: int
+    context_length: int  # Input tokens the API counted, not the target
     instruction_followed: bool
     response: str
 
 def run_dilution_test(
     test_case: DilutionTestCase,
-    model: str = "claude-3-5-sonnet-20241022"
+    model: str = "claude-sonnet-5-6"
 ) -> DilutionResult:
     """
     Inject distractor tokens and measure if the model follows the instruction.
@@ -43,8 +43,7 @@ def run_dilution_test(
     """
     client = anthropic.Anthropic()
     
-    # context_length is in TOKENS: grow the filler until the counted input
-    # reaches it
+    # context_length is in TOKENS: grow the filler until the count reaches it
     def build_messages(n_words: int) -> list:
         distractor = " ".join(["irrelevant"] * n_words)
         return [
@@ -67,24 +66,26 @@ QUERY: {test_case.query}"""
         ).input_tokens
         if counted >= test_case.context_length:
             break
-        n_words += max((test_case.context_length - counted) // 2, 1)
+        missing = test_case.context_length - counted
+        n_words += max(missing * n_words // counted, 1)  # at the measured rate
     
     # Call the model
     response = client.messages.create(
         model=model,
-        max_tokens=200,
-        temperature=0,
+        max_tokens=4096,
         messages=messages
     )
     
-    response_text = response.content[0].text
+    response_text = "".join(b.text for b in response.content if b.type == "text")
+    if not response_text:
+        raise RuntimeError(f"The model returned no text (stop_reason: {response.stop_reason})")
     recorded = response.usage.input_tokens
     
-    # Check adherence: does the response cite the injected document?
-    instruction_followed = "[doc-1]" in response_text
+    # Check adherence: does the response use the format? Any source counts
+    instruction_followed = "[Source: " in response_text
     
     return DilutionResult(
-        context_length=test_case.context_length,
+        context_length=recorded,
         instruction_followed=instruction_followed,
         response=response_text
     )

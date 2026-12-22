@@ -79,6 +79,18 @@ class L4Agent:
                 
                 # Modify task based on correction strategy
                 current_task = self._apply_correction(current_task, correction)
+            except Exception as e:
+                # Not transient (authorization, validation): report it, never retry
+                corrections.append(CorrectionStep(
+                    error=error_code(e),
+                    strategy="abort",
+                    result="Not a transient error - not retried"
+                ))
+                return ExecutionResult(
+                    status="aborted",
+                    corrections=corrections,
+                    total_attempts=attempts
+                )
         
         # Max retries exceeded - fail to safe state
         return ExecutionResult(
@@ -107,10 +119,19 @@ class L4Agent:
         error_lower = error.lower()
         
         if "timeout" in error_lower:
+            # At least double the limit that just ran out, the task's own included
+            current = task.parameters.get("timeout_seconds")
+            try:
+                if not isinstance(current, (int, float)):
+                    current = float(current)  # a model may send "30"
+            except (TypeError, ValueError):  # no limit, or not a number
+                current = 0
             return CorrectionStep(
                 error=error,
                 strategy="retry",
-                modified_parameters={"timeout_seconds": 30 * (2 ** attempt)},
+                modified_parameters={
+                    "timeout_seconds": max(30 * (2 ** attempt), 2 * current)
+                },
                 result=f"Retry with exponential backoff (attempt {attempt})"
             )
         elif "permission" in error_lower or "unauthorized" in error_lower:

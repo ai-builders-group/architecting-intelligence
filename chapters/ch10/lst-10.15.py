@@ -49,30 +49,39 @@ class HybridRetriever:
         tenant_id: str,
         top_k: int = 20,
         filters: dict[str, str] | None = None,
+        *,
+        acl_groups: list[str],
     ) -> list[FusedResult]:
         """
         Execute parallel dense + sparse retrieval with circuit breaking.
         
         Returns partial results if one retriever fails (graceful degradation).
+        The results hold ids only. If you load a parent document by its id,
+        check its tenant and acl_groups too, as lst-10.3 does.
         """
         # Parallel execution with independent timeouts
         # The tenant is server-side: a caller cannot drop or override it
         filters = {**(filters or {}), "tenant_id": tenant_id}
         dense_task = asyncio.create_task(
-            self._retrieve_dense_with_timeout(query, top_k, filters))
+            self._retrieve_dense_with_timeout(query, top_k, filters, acl_groups))
         sparse_task = asyncio.create_task(
-            self._retrieve_sparse_with_timeout(query, top_k, filters))
+            self._retrieve_sparse_with_timeout(query, top_k, filters, acl_groups))
         
         # Wait for both (return_exceptions=True prevents one failure from killing the other)
         results = await asyncio.gather(
             dense_task, sparse_task, return_exceptions=True)
         
+        # Without fallback, a failed dense search is the caller's error
+        if isinstance(results[0], BaseException) and not self.config.enable_fallback:
+            raise results[0]
+        
         # Handle Dense Result
         if isinstance(results[0], BaseException):
+            # No query, no error text: both can hold customer data
             logger.warning(
-                f"Dense retrieval failed: {results[0]}. "
+                f"Dense retrieval failed: {type(results[0]).__name__}. "
                 "Falling back to sparse-only.",
-                extra={"query": query, "error": str(results[0])}
+                extra={"error": type(results[0]).__name__}
             )
             dense_results, dense_failed = [], True
         else:
@@ -81,8 +90,9 @@ class HybridRetriever:
         # Handle Sparse Result
         if isinstance(results[1], BaseException):
             logger.error(
-                f"Sparse retrieval failed: {results[1]}. This indicates DB-level failure.",
-                extra={"query": query, "error": str(results[1])}
+                f"Sparse retrieval failed: {type(results[1]).__name__}. "
+                "This indicates DB-level failure.",
+                extra={"error": type(results[1]).__name__}
             )
             sparse_results, sparse_failed = [], True
         else:
@@ -91,8 +101,7 @@ class HybridRetriever:
         # Failsafe: If both failed, return empty
         if not dense_results and not sparse_results:
             logger.error(
-                "Total retrieval failure: both dense and sparse returned no results.",
-                extra={"query": query}
+                "Total retrieval failure: both dense and sparse returned no results."
             )
             return []
         
@@ -110,29 +119,31 @@ class HybridRetriever:
         query: str,
         top_k: int,
         filters: dict[str, str] | None,
+        acl_groups: list[str],
     ) -> list[RankedResult]:
         """Dense retrieval with timeout circuit breaker."""
         try:
             return await asyncio.wait_for(
-                self._retrieve_dense(query, top_k, filters),
+                self._retrieve_dense(query, top_k, filters, acl_groups),
                 timeout=self.config.dense_timeout_ms / 1000.0,
             )
         except asyncio.TimeoutError:
             logger.warning(
                 f"Dense retrieval timed out after {self.config.dense_timeout_ms}ms"
             )
-            return []
+            raise  # retrieve_hybrid decides whether to fall back
     
     async def _retrieve_sparse_with_timeout(
         self,
         query: str,
         top_k: int,
         filters: dict[str, str] | None,
+        acl_groups: list[str],
     ) -> list[RankedResult]:
         """Sparse retrieval with timeout circuit breaker."""
         try:
             return await asyncio.wait_for(
-                self._retrieve_sparse(query, top_k, filters),
+                self._retrieve_sparse(query, top_k, filters, acl_groups),
                 timeout=self.config.sparse_timeout_ms / 1000.0,
             )
         except asyncio.TimeoutError:
@@ -140,13 +151,14 @@ class HybridRetriever:
                 f"Sparse retrieval timed out after {self.config.sparse_timeout_ms}ms. "
                 "This may indicate Shared Buffer thrashing."
             )
-            return []
+            raise
     
     async def _retrieve_dense(
         self,
         query: str,
         top_k: int,
         filters: dict[str, str] | None,
+        acl_groups: list[str],
     ) -> list[RankedResult]:
         """Dense retrieval with Score Gating."""
         query_embedding = await self._embed(query)
@@ -157,21 +169,27 @@ class HybridRetriever:
         # Apply score gating only if enabled in config
         score_filter = ""
         if self.config.enable_score_gating:
-            score_filter = f"AND 1 - (embedding <=> $1::vector) > {self.config.dense_min_score}"
+            score_filter = f"AND 1 - (embedding <=> $1::real[]::vector) > {self.config.dense_min_score}"
         
         if filters:
             for value in filters.values():
                 params.append(value)
         
+        # The caller's groups, from the verified session, as in lst-10.3.
+        # child_chunks needs an acl_groups text[] column. No groups, on the
+        # caller or the row: no match.
+        params.append(acl_groups)
+        filter_clause += f" AND acl_groups && ${len(params)}::text[]"
+        
         sql = f"""
             SELECT 
                 chunk_id, parent_id,
-                1 - (embedding <=> $1::vector) AS cosine_score
+                1 - (embedding <=> $1::real[]::vector) AS cosine_score
             FROM child_chunks
             WHERE 1=1
             {score_filter}
             {filter_clause}
-            ORDER BY embedding <=> $1::vector
+            ORDER BY embedding <=> $1::real[]::vector
             LIMIT $2
         """
         
@@ -194,6 +212,7 @@ class HybridRetriever:
         query: str,
         top_k: int,
         filters: dict[str, str] | None,
+        acl_groups: list[str],
     ) -> list[RankedResult]:
         """
         Sparse retrieval via Postgres full-text search with Score Gating.
@@ -216,6 +235,10 @@ class HybridRetriever:
         if filters:
             for value in filters.values():
                 params.append(value)
+        
+        # Same condition as in the dense search
+        params.append(acl_groups)
+        filter_clause += f" AND acl_groups && ${len(params)}::text[]"
         
         sql = f"""
             SELECT 
@@ -333,6 +356,6 @@ class HybridRetriever:
         #     input=text,
         # )
         # return response['data'][0]['embedding']
-        
-        return [0.0] * 1536
+        raise NotImplementedError(
+            "Override _embed() and call the embedding model that built your index")
 # --8<-- [end:lst-10.15]

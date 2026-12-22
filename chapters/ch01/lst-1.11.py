@@ -3,6 +3,7 @@
 from pydantic import BaseModel, Field
 from typing import Optional, List, Literal, Dict, Any
 from enum import Enum
+import math
 
 class GuardrailViolation(BaseModel):
     """A detected policy violation."""
@@ -35,6 +36,11 @@ class Policy:  # stub; the real policy is Chapter 13's
 
 policy = Policy()
 
+def usable_balance(value: object) -> bool:
+    """A finite, non-negative number. None, text, bool, NaN and infinity are not."""
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and value >= 0)
+
 class L3Agent:
     """
     A conditional agent that acts autonomously within guardrails
@@ -45,13 +51,15 @@ class L3Agent:
         self, 
         whitelist: List[str], 
         confidence_threshold: float = 0.85,
-        max_auto_refund: float = 500.0
+        max_auto_refund: float = 50.0
     ):
         self.whitelist = whitelist
         self.confidence_threshold = confidence_threshold
         self.max_auto_refund = max_auto_refund
     
-    def process_refund(self, order_id: str, amount: float, reason: str) -> ActionDecision:
+    def process_refund(
+        self, order_id: str, amount: float, reason: str, refundable_remaining: float
+    ) -> ActionDecision:
         """
         Autonomous refund processing with conditional escalation.
         
@@ -59,6 +67,7 @@ class L3Agent:
             order_id: The order to refund
             amount: The refund amount
             reason: The reason for the refund
+            refundable_remaining: What the order can still refund, from the order
             
         Returns:
             ActionDecision indicating whether to proceed or escalate
@@ -83,15 +92,18 @@ class L3Agent:
         confidence = self._compute_confidence(action)
         
         # Step 3: Check safety
-        return self._is_safe(action, confidence)
+        return self._is_safe(action, confidence, refundable_remaining)
     
-    def _is_safe(self, action: RefundAction, confidence: float) -> ActionDecision:
+    def _is_safe(
+        self, action: RefundAction, confidence: float, refundable_remaining: float
+    ) -> ActionDecision:
         """
         The safety gate: evaluate whether to proceed or escalate.
         
         Args:
             action: The proposed action (already validated by Pydantic)
             confidence: The model's confidence score
+            refundable_remaining: What the order can still refund
             
         Returns:
             ActionDecision with safety determination
@@ -121,6 +133,18 @@ class L3Agent:
             violations.append(GuardrailViolation(
                 rule="max_auto_refund",
                 violated_by={"amount": action.amount, "limit": self.max_auto_refund},
+                severity="high"
+            ))
+        if not usable_balance(refundable_remaining):
+            violations.append(GuardrailViolation(
+                rule="refundable_remaining",
+                violated_by={"balance": repr(refundable_remaining)},
+                severity="high"
+            ))
+        elif action.amount > refundable_remaining:
+            violations.append(GuardrailViolation(
+                rule="refundable_remaining",
+                violated_by={"amount": action.amount, "limit": refundable_remaining},
                 severity="high"
             ))
         

@@ -20,14 +20,14 @@ class HybridLongContextRetriever:
     stale-while-revalidate to prevent thundering herd.
     
     CRITICAL CHANGE (Iteration 3):
-    - Uses DistributedLock (Redis) instead of asyncio.Lock for multi-pod coordination
+    - Uses RedisDistributedLock (lst-9.37) instead of asyncio.Lock for multi-pod coordination
     - Supports ConsistencyLevel to choose between eventual (stale) and strong (blocking)
     """
     
     def __init__(
         self,
         base_retriever: "DenseRetriever",
-        distributed_lock: DistributedLock,  # CHANGED: Redis-backed lock
+        distributed_lock: "RedisDistributedLock",  # CHANGED: Redis-backed lock
         cache_ttl_seconds: int = 3600,
         stale_grace_period_seconds: int = 60,
     ):
@@ -43,7 +43,7 @@ class HybridLongContextRetriever:
         merkle_version: MerkleCorpusVersion,
         shard_id: str,
         tenant_id: str,
-        acl_fp: str,
+        acl_groups: list[str],
         top_k: int = 50,
         consistency_level: ConsistencyLevel = ConsistencyLevel.EVENTUAL,
     ) -> Tuple[str, bool]:
@@ -55,8 +55,10 @@ class HybridLongContextRetriever:
         Returns:
             (context_string, was_cached)
         """
-        cache_key = self._cache_key(shard_id, top_k, tenant_id, acl_fp)
-        shard_hash = merkle_version.shard_hashes.get(shard_id)
+        cache_key = self._cache_key(
+            query, shard_id, top_k, tenant_id, self._acl_fingerprint(acl_groups))
+        # "" for a shard without documents: then nothing old may stay either
+        shard_hash = merkle_version.shard_hashes.get(shard_id, "")
         
         # Check cache
         if cache_key in self.cache:
@@ -73,19 +75,19 @@ class HybridLongContextRetriever:
                     # Serve stale + trigger background refresh (non-blocking)
                     asyncio.create_task(
                         self._refresh_cache(
-                            query, shard_id, shard_hash, top_k, tenant_id, acl_fp
+                            query, shard_id, shard_hash, top_k, tenant_id, acl_groups
                         )
                     )
                     return entry.content, True  # Return stale (marked in logs)
                 else:
                     # STRONG consistency: Block until fresh
                     return await self._refresh_cache(
-                        query, shard_id, shard_hash, top_k, tenant_id, acl_fp
+                        query, shard_id, shard_hash, top_k, tenant_id, acl_groups
                     )
         
         # Cache miss or expired: perform synchronous refresh
         return await self._refresh_cache(
-            query, shard_id, shard_hash, top_k, tenant_id, acl_fp
+            query, shard_id, shard_hash, top_k, tenant_id, acl_groups
         )
     
     async def _refresh_cache(
@@ -96,24 +98,30 @@ class HybridLongContextRetriever:
         shard_hash: str,
         top_k: int,
         tenant_id: str,
-        acl_fp: str,
+        acl_groups: list[str],
     ) -> Tuple[str, bool]:
         """
         Refresh the cache with thundering herd protection.
         
         CRITICAL CHANGE (Iteration 3):
-        Uses a DISTRIBUTED lock (Redis) to ensure only ONE worker across
-        ALL pods performs the refresh. Other concurrent requests wait for
-        the lock and receive the fresh result.
+        Uses a DISTRIBUTED lock (Redis) so that only ONE worker at a time
+        across ALL pods refreshes a key. The key includes the query, so the
+        lock joins only requests that ask the same question. One that loses
+        the lock polls this pod's cache, then retrieves uncached.
+        
+        The entry is checked against this shard's hash, so it may hold only this
+        shard's text. Every chunk's metadata therefore needs the "domain" that
+        lst-9.38 sharded its document by ("default" if it has none).
         """
-        scope = f"{tenant_id}:{acl_fp}"  # tenant plus ACL fingerprint
-        cache_key = f"{scope}:{shard_id}:{top_k}"
+        shard_filter = {"domain": shard_id}
+        acl_fp = self._acl_fingerprint(acl_groups)
+        cache_key = self._cache_key(query, shard_id, top_k, tenant_id, acl_fp)
         lock_key = f"cache_refresh:{cache_key}"
         lock_token = uuid.uuid4(
             ).hex  # Owner token: only this call may release the lock
         
-        # Try to acquire distributed lock (30-second TTL for long prefill
-        # operations)
+        # Try to acquire distributed lock (30-second TTL; it covers the
+        # retrieval, not the model call)
         acquired = await self.distributed_lock.acquire(
             lock_key, token=lock_token, ttl=timedelta(seconds=30)
         )
@@ -124,15 +132,16 @@ class HybridLongContextRetriever:
                 
                 # Double-check: another worker may have refreshed while we waited
                 # for lock
-                if cache_key in self.cache:
-                    entry = self.cache[cache_key]
-                    if entry.version_hash == shard_hash and not entry.is_stale:
-                        return entry.content, True
+                if self._is_fresh(self.cache.get(cache_key), shard_hash):
+                    return self.cache[cache_key].content, True
                 
                 # Perform retrieval
                 context_obj = await self.base_retriever.retrieve_with_parent_expansion(
                     query=query,
+                    tenant_id=tenant_id,
                     top_k=top_k,
+                    filters=shard_filter,
+                    acl_groups=acl_groups,
                 )
                 
                 # Concatenate documents
@@ -163,15 +172,16 @@ class HybridLongContextRetriever:
                 await asyncio.sleep(0.1 * (2 ** attempt))
                 
                 # Check if cache was updated
-                if cache_key in self.cache:
-                    entry = self.cache[cache_key]
-                    if entry.version_hash == shard_hash and not entry.is_stale:
-                        return entry.content, True
+                if self._is_fresh(self.cache.get(cache_key), shard_hash):
+                    return self.cache[cache_key].content, True
             
             # Timeout: fallback to uncached retrieval
             context_obj = await self.base_retriever.retrieve_with_parent_expansion(
                 query=query,
+                tenant_id=tenant_id,
                 top_k=top_k,
+                filters=shard_filter,
+                acl_groups=acl_groups,
             )
             
             context_string = "\n\n---\n\n".join([
@@ -186,14 +196,33 @@ class HybridLongContextRetriever:
         Mark all cache entries for a shard as stale (soft invalidation).
         
         Entries remain in cache for stale_grace_period to serve stale-while-revalidate.
+        For edits only: EVENTUAL serves the old text once more. After a deletion or
+        a permission change, call purge_shard instead.
         """
         for key, entry in self.cache.items():
             if entry.shard_id == shard_id:
                 entry.is_stale = True
     
+    async def purge_shard(self, shard_id: str) -> None:
+        """Remove this pod's entries for a shard, so no mode can serve them again."""
+        for key in [k for k, e in self.cache.items() if e.shard_id == shard_id]:
+            del self.cache[key]
+    
+    def _is_fresh(self, entry: Optional[CacheEntry], shard_hash: str) -> bool:
+        """True for an entry of this version, not invalidated, inside its TTL."""
+        return (entry is not None and not entry.is_stale
+                and entry.version_hash == shard_hash
+                and (datetime.now(UTC) - entry.created_at).total_seconds() < self.cache_ttl)
+    
+    def _acl_fingerprint(self, acl_groups: list[str]) -> str:
+        """One fingerprint per set of groups: the same set filters the search."""
+        return hashlib.sha256(repr(sorted(set(acl_groups))).encode()).hexdigest()
+    
     def _cache_key(
-        self, shard_id: str, top_k: int, tenant_id: str, acl_fp: str
+        self, query: str, shard_id: str, top_k: int, tenant_id: str, acl_fp: str
     ) -> str:
-        """Generate a deterministic, tenant- and ACL-scoped cache key."""
-        return f"{tenant_id}:{acl_fp}:{shard_id}:{top_k}"
+        """Generate a deterministic, query-, tenant- and ACL-scoped cache key."""
+        # repr of the tuple keeps the parts apart whatever characters they contain
+        parts = repr((tenant_id, acl_fp, shard_id, top_k, query))
+        return hashlib.sha256(parts.encode()).hexdigest()
 # --8<-- [end:lst-9.41]

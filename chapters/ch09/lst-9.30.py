@@ -12,6 +12,7 @@ class Component:
     relevance_score: float  # 0.0 to 1.0
     priority: LayerPriority
     source: str  # "rag" | "history" | "scratchpad"
+    position: int = 0  # place in the memory layer, lowest first
 
 class AllocationResult(BaseModel):
     """The assembled context payload with provenance."""
@@ -20,7 +21,7 @@ class AllocationResult(BaseModel):
     memory_messages: List[str]
     user_query: str
     total_tokens: int
-    utilization: float = Field(ge=0.0, le=1.0)
+    utilization: float = Field(ge=0.0)  # above 1.0 the input doesn't fit: don't send it
     evicted_count: int
 
 class DynamicAllocator:
@@ -78,7 +79,8 @@ class DynamicAllocator:
                 token_count=count_tokens(msg),
                 relevance_score=recency_score,
                 priority=LayerPriority.MEMORY,
-                source="history"
+                source="history",
+                position=-i  # newest = 0
             ))
         
         # Scratchpad (Priority 3)
@@ -88,7 +90,8 @@ class DynamicAllocator:
                 token_count=count_tokens(scratchpad),
                 relevance_score=0.8,  # Medium relevance
                 priority=LayerPriority.MEMORY,
-                source="scratchpad"
+                source="scratchpad",
+                position=1  # after the newest message
             ))
         
         # Sort by priority, then by relevance within priority
@@ -105,10 +108,14 @@ class DynamicAllocator:
                 if comp.source == "rag":
                     packed_knowledge.append(comp.content)
                 else:
-                    packed_memory.append(comp.content)
+                    packed_memory.append(comp)
                 remaining -= comp.token_count
             else:
                 evicted += 1
+        
+        # Packed newest first: restore the order for a coherent conversation
+        packed_memory.sort(key=lambda c: c.position)
+        packed_memory = [c.content for c in packed_memory]
         
         total_used = (
             system_tokens 

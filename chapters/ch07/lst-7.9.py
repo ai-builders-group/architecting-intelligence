@@ -1,6 +1,6 @@
 # --8<-- [start:lst-7.9]
 # src/agent/executor.py
-from typing import Optional
+from __future__ import annotations
 
 async def execute_with_approval(
     plan: list[Step],
@@ -8,7 +8,8 @@ async def execute_with_approval(
 ) -> AgentState:
     """
     Execute a multi-step plan with human-in-the-loop approval.
-    Uses optimistic execution with rollback on rejection.
+    Rejection runs no steps. Each accepted write is conditional.
+    A later conflict does not undo earlier writes.
     """
     # Phase 1: Generate proposal (no side effects)
     proposal = await generate_proposal(plan, state)
@@ -21,18 +22,19 @@ async def execute_with_approval(
         logger.info(f"Proposal {proposal.proposal_id} was not approved")
         return state  # Return unchanged state
     
-    if decision.proposal_hash != proposal.content_hash:
+    # Freeze what is compared: a nested args dict can change in place later
+    approved = proposal.model_copy(deep=True)
+    if decision.proposal_hash != approved.content_hash:
         await audit_log.alert_mismatch(proposal, decision)
         raise PermissionError("Approval does not match the proposal content")
     
     # Log approval for audit trail
     await audit_log.record_approval(decision)
     
-    # Phase 3: Execute approved plan
-    for step in proposal.steps:
-        if not before_matches(step, state):  # passed-in state; not re-read
-            raise StateConflict(409, "State changed since approval")
-        state = await execute_step(step, state)
+    # Phase 3: Execute the approved snapshot, never the live proposal
+    for step in approved.steps:
+        # The store compares the approved version and writes atomically.
+        state = await execute_if_current(step, expected=step.before)
     
     return state
 # --8<-- [end:lst-7.9]

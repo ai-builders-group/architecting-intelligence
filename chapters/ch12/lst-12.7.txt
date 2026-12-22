@@ -42,16 +42,22 @@ class BoundOutput(BaseModel):
 
 
 class BooleanObservation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
     kind: Literal["boolean"] = "boolean"
     passed: bool
 
 
 class ScalarObservation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
     kind: Literal["scalar"] = "scalar"
     score: Score
 
 
 class CountObservation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
     kind: Literal["counts"] = "counts"
     true_positive: int = Field(ge=0)
     false_positive: int = Field(ge=0)
@@ -59,6 +65,8 @@ class CountObservation(BaseModel):
 
 
 class PreferenceObservation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
     kind: Literal["preference"] = "preference"
     choice: Preference
 

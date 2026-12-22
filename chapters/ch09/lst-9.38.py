@@ -32,7 +32,11 @@ def compute_merkle_root(documents: List[dict]) -> MerkleCorpusVersion:
         content_hash = hashlib.sha256(doc["content"].encode()).hexdigest()
         
         document_hashes[doc_id] = content_hash
-        shards.setdefault(shard_id, []).append(content_hash)
+        # Access groups count too: a changed group must refresh the cache
+        groups = sorted(set(doc.get("acl_groups") or []))
+        access_hash = (hashlib.sha256(repr((content_hash, groups)).encode()).hexdigest()
+                       if groups else content_hash)
+        shards.setdefault(shard_id, []).append(access_hash)
     
     # Compute shard hashes
     shard_hashes = {}

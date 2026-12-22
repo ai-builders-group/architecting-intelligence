@@ -1,5 +1,7 @@
 # --8<-- [start:lst-9.9]
 # path/to/late_chunking.py
+import hashlib
+from collections import Counter
 from typing import List
 import torch
 from transformers import AutoTokenizer, AutoModel
@@ -17,11 +19,18 @@ class ContextualChunk(BaseModel):
     class Config:
         arbitrary_types_allowed = True
 
+def make_chunk_id(tenant_id: str, document_id: str, content: str, seen: Counter) -> str:
+    """The ID from lst-9.22: the same for the same text, unique per tenant and document."""
+    content_hash = hashlib.sha256(content.encode()).hexdigest()[:16]
+    seen[content_hash] += 1
+    return f"{tenant_id}:{document_id}:{content_hash}:{seen[content_hash]}"
+
 class MemorySafeLateChunker:
     """Late Chunking with VRAM monitoring and FlashAttention-2 support.
     
-    WARNING: Requires local model weights and GPU. Not compatible with
-    managed APIs (OpenAI, Anthropic, Cohere).
+    WARNING: Requires local model weights, and a GPU for FlashAttention-2; on a
+    CPU, pass use_flash_attention=False. Not compatible with managed APIs
+    (OpenAI, Anthropic, Cohere).
     """
     
     def __init__(
@@ -29,14 +38,18 @@ class MemorySafeLateChunker:
         model_name: str = "jinaai/jina-embeddings-v3",
         chunk_size: int = 512,
         use_flash_attention: bool = True,
-        model_weight_size_mb: int = 2000  # 2GB for typical embedding model
+        model_weight_size_mb: int = 2000,  # 2GB for typical embedding model
+        device: str | None = None  # None: the GPU if there is one, else the CPU
     ):
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.tokenizer = AutoTokenizer.from_pretrained(model_name, trust_remote_code=True)
         self.model = AutoModel.from_pretrained(
             model_name, 
             trust_remote_code=True,
             attn_implementation="flash_attention_2" if use_flash_attention else "eager"
-        )
+        ).to(self.device)
+        if use_flash_attention:
+            self.model.half()  # FlashAttention-2 does not run in fp32
         self.chunk_size = chunk_size
         self.max_length = 8192
         
@@ -73,23 +86,30 @@ class MemorySafeLateChunker:
         
         return total_vram
     
-    def encode_document(self, text: str) -> List[ContextualChunk]:
+    def encode_document(
+        self, text: str, *, tenant_id: str, document_id: str
+    ) -> List[ContextualChunk]:
         """Encode full document then slice embeddings into chunks.
+
+        tenant_id comes from your session, never from the document or the model.
         
         Raises:
             MemoryError: If estimated VRAM exceeds safe limit.
+            ValueError: If the document is longer than the model can read.
         """
         
-        # Tokenize full document
+        # Tokenize full document, without truncation: a cut document would lose
+        # its end and nobody would notice
         inputs = self.tokenizer(
             text, 
             return_tensors="pt", 
-            truncation=True, 
-            max_length=self.max_length,
             return_offsets_mapping=True
         )
         
         num_tokens = inputs['input_ids'].shape[1]
+        if num_tokens > self.max_length:
+            raise ValueError(
+                f"Document has {num_tokens} tokens (limit: {self.max_length}). Split it first.")
         vram_estimate = self._estimate_vram(num_tokens)
         
         # Hard gate: refuse to process if VRAM would exceed limit
@@ -97,12 +117,13 @@ class MemorySafeLateChunker:
             raise MemoryError(
                 f"Document requires {vram_estimate:.0f}MB VRAM (limit: {self.max_vram_mb}MB). "
                 f"Model base load: {self.model_base_load_mb}MB. "
-                f"Use Strategy 3 (Contextual Prepending) or enable FlashAttention-2."
+                f"Use Strategy 4 (Summary Prepending) or enable FlashAttention-2."
             )
         
         # Forward pass: Get contextualized token embeddings
         with torch.no_grad():
-            outputs = self.model(**{k: v for k, v in inputs.items() if k != 'offset_mapping'})
+            outputs = self.model(**{
+                k: v.to(self.device) for k, v in inputs.items() if k != 'offset_mapping'})
             token_embeddings = outputs.last_hidden_state[0]  # Shape: (num_tokens, hidden_size)
         
         # Decode token spans back to text
@@ -110,6 +131,7 @@ class MemorySafeLateChunker:
         
         # Slice into chunks
         chunks = []
+        seen = Counter()
         num_tokens_actual = token_embeddings.shape[0]
         
         for i in range(0, num_tokens_actual, self.chunk_size):
@@ -118,13 +140,15 @@ class MemorySafeLateChunker:
             # Mean-pool token embeddings for this chunk
             chunk_embedding = token_embeddings[i:end_idx].mean(dim=0)
             
-            # Reconstruct text from token offsets
-            start_char = offset_mapping[i][0].item()
-            end_char = offset_mapping[end_idx - 1][1].item()
-            chunk_text = text[start_char:end_char]
+            # Reconstruct text from token offsets. Special tokens such as the closing
+            # one have the empty span (0, 0), so skip them.
+            spans = [(s, e) for s, e in offset_mapping[i:end_idx].tolist() if e > s]
+            if not spans:
+                continue  # nothing but special tokens
+            chunk_text = text[spans[0][0]:spans[-1][1]]
             
             chunks.append(ContextualChunk(
-                chunk_id=f"chunk_{i // self.chunk_size}",
+                chunk_id=make_chunk_id(tenant_id, document_id, chunk_text, seen),
                 text=chunk_text,
                 embedding=chunk_embedding.cpu().numpy().tolist(),
                 token_span=(i, end_idx),

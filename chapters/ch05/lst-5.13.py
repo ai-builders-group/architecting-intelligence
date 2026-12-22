@@ -2,10 +2,22 @@
 # src/04_probabilistic_state_machine/nodes/reflection_evaluator.py
 from __future__ import annotations
 import json
+from typing import get_args
 from openai import OpenAI
-from pydantic import BaseModel, Field
+from openai import LengthFinishReasonError
+from pydantic import BaseModel, Field, ValidationError
 
 client = OpenAI()
+
+class JudgeRefused(RuntimeError):
+    """The judge refused to grade: a safety stop.
+
+    No retry and no commit; the caller handles it.
+    """
+
+def reject_nonfinite(constant: str) -> float:
+    """json.loads accepts NaN and Infinity, which JSON does not; refuse them."""
+    raise ValueError(f"{constant} is not valid JSON")
 
 class SemanticEvaluation(BaseModel):
     """
@@ -23,18 +35,24 @@ def reflection_evaluator_node(state: ReflectionState) -> dict:
     
     Returns:
         State update dict with evaluation result and critique appended.
+
+    Raises:
+        JudgeRefused: the judge refused to grade. The run ends there.
     """
+    
+    # The state's own critique class (Listing 5.11); a copy would not validate
+    Critique = get_args(type(state).model_fields["critiques"].annotation)[0]
     
     generated_output = state.validated_result
     evaluation_result = "PASS"
     reflection = ""
     
     # --- Stage 1: Deterministic Checks ---
-    # Example: If the task requires JSON, validate it
-    if "json" in state.task_description.lower():
+    # Example: If the caller asked for JSON, validate it
+    if state.output_format == "json":
         try:
-            json.loads(generated_output)
-        except json.JSONDecodeError as e:
+            json.loads(generated_output, parse_constant=reject_nonfinite)
+        except ValueError as e:  # JSONDecodeError is a ValueError, as is NaN
             evaluation_result = f"FAIL: Invalid JSON - {e}"
             reflection = "The output is not valid JSON. Ensure proper formatting."
             # Return the critique as an update and exit early
@@ -67,26 +85,39 @@ Respond ONLY with valid JSON:
 }}
 """
     
-    response = client.beta.chat.completions.parse(
-        model="gpt-4o-mini",  # Tier 1 validator
-        messages=[{"role": "user", "content": prompt}],
-        response_format=SemanticEvaluation,
-        temperature=0
-    )
+    try:
+        response = client.beta.chat.completions.parse(
+            model="gpt-6-luna",  # Tier 1 validator
+            messages=[{"role": "user", "content": prompt}],
+            response_format=SemanticEvaluation,
+            reasoning_effort="none",  # temperature needs this
+            temperature=0
+        )
+    except (ValidationError, LengthFinishReasonError):  # no usable verdict
+        response = None
     
-    eval_result = response.choices[0].message.parsed
+    message = response.choices[0].message if response else None
+    if message is not None and message.refusal:  # a safety stop, not a grade
+        raise JudgeRefused(message.refusal)
+    eval_result = message.parsed if message is not None else None
     
-    # Update token/cost tracking
-    total_tokens = state.total_tokens + response.usage.total_tokens
+    # Update token/cost tracking (a failed parse leaves no usage to add)
+    usage = response.usage if response else None
+    total_tokens = state.total_tokens + (usage.total_tokens if usage else 0)
     total_cost_usd = state.total_cost_usd + (
-        response.usage.prompt_tokens * 0.15 / 1_000_000 +
-        response.usage.completion_tokens * 0.60 / 1_000_000
+        usage.prompt_tokens * 0.10 / 1_000_000 +
+        usage.completion_tokens * 0.50 / 1_000_000
+        if usage else 0.0
     )
     
-    if not eval_result.is_correct:
-        evaluation_result = f"FAIL: Semantic error"
+    if eval_result is None:  # no verdict: a failing grade, never a pass
+        evaluation_result = "FAIL: No verdict"
+        reflection = "The judge returned no verdict; this attempt failed."
+    elif not eval_result.is_correct:
+        evaluation_result = "FAIL: Semantic error"
         reflection = eval_result.explanation
-        
+
+    if evaluation_result != "PASS":
         # Return the critique as an update
         return {
             "validated_result": None,

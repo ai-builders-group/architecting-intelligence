@@ -50,21 +50,29 @@ class AdmissionController:
             tokens=max_concurrent_reviews,
         )
 
-    def should_admit_escalation(self, confidence_score: float, threshold: float) -> bool:
+    def should_admit_escalation(
+        self,
+        confidence_score: float,
+        threshold: float,
+        *,
+        mandatory: bool = False,
+    ) -> bool:
         """
         Decide if escalation should proceed based on confidence and queue capacity.
         
         Args:
             confidence_score: Model confidence (0-1, higher = more confident)
             threshold: Ambiguity threshold (escalate if confidence < threshold)
+            mandatory: A hard risk rule requires review. This skips only the
+                confidence test; the rate token is still required.
         
         Returns:
-            True if escalation is both necessary (low confidence) and permitted (tokens available).
+            True if escalation is necessary and permitted (a token is free).
         """
-        if confidence_score >= threshold:
+        if not mandatory and confidence_score >= threshold:
             return False  # High confidence, no escalation needed
         
-        # Low confidence detected. Check if human queue has capacity.
+        # Low confidence or mandatory review. Check if human queue has capacity.
         if self.bucket.try_consume(tokens=1):
             return True  # Escalate
         else:

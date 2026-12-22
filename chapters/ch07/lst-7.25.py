@@ -9,7 +9,7 @@ from datetime import datetime, UTC
 from pydantic import BaseModel, Field
 
 class Gate(Enum):
-    """Routing decision for a proposal (same enum as the circuit breaker's)."""
+    """Routing decision for a proposal (same values as the circuit breaker's)."""
     AUTONOMOUS = "autonomous"
     SHED = "shed"
     ESCALATE = "escalate"
@@ -77,14 +77,14 @@ class ExceptionHandlerSupervisor:
         )
         
         # Gate 2: Circuit breaker turns the vote into a Gate
-        gate = self.breaker.gate(should_escalate)
+        gate = Gate(self.breaker.gate(should_escalate).value)
         if gate is Gate.AUTONOMOUS:
             # Autonomous execution (fast path)
             return await self._execute_autonomous(
                 proposal.action, state, consensus
             )
         if gate is Gate.SHED:
-            # Queue at capacity: never reaches the fast path
+            # Queue over its limit: never reaches the fast path
             return await self._shed(proposal, state, reason)
         
         # Gate 3: Human escalation (slow path)
@@ -117,7 +117,7 @@ class ExceptionHandlerSupervisor:
     async def _shed(
         self, proposal: ActionProposal, state: AgentState, reason: str
     ) -> dict:
-        """Apply the fallback instead of queuing for a human (overload path)."""
+        """Overload path: log and return the fallback's name for the caller."""
         state.audit_log.append({
             "type": "load_shed",
             "action": proposal.action,
@@ -145,10 +145,16 @@ class ExceptionHandlerSupervisor:
                 "action": proposal.action,
                 "confidence": proposal.confidence.model_dump(),
                 "reasoning": proposal.reasoning,
+                "tenant_id": state.tenant_id, "approver_id": state.approver_id,
             },
             state_snapshot=state_snapshot,
             ttl_hours=12,
         )
+        
+        # One more request waits. Whoever handles the answer must call
+        # record_human_decision(), and record_expiry() if the request expires,
+        # or the depth never falls.
+        self.breaker.record_escalation()
         
         # Workflow suspends here. Webhook will resume execution.
         # (In production, this would raise HumanInterruptSignal)

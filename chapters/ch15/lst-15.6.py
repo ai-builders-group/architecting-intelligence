@@ -2,6 +2,7 @@
 # src/ch10/optimization_boundary/decision_tree.py
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import Enum
 from typing import Literal
@@ -54,15 +55,32 @@ class BreakevenAnalysis(BaseModel):
         return self.ft_cost_per_query_usd * self.queries_per_day
 
     @property
-    def breakeven_days(self) -> float | Literal["NEVER"]:
-        savings = (
+    def daily_savings_usd(self) -> float:
+        return (
             self.rag_cost_per_day_usd
             - self.ft_variable_cost_per_day_usd
             - self.infra.idle_cost_per_day_usd
         )
+
+    @property
+    def breakeven_days(self) -> float | Literal["NEVER"]:
+        """The single-run crossover: days until one training run pays back."""
+        savings = self.daily_savings_usd
         if savings <= 0:
             return "NEVER"
         return self.fine_tuning_capex_usd / savings
+
+    def training_runs(self, horizon_days: int, refresh_every_days: float) -> int:
+        """Runs in [0, H): the first plus each refresh before H, ceil(H/T)."""
+        return math.ceil(horizon_days / refresh_every_days)
+
+    def wins_over_horizon(
+        self, horizon_days: int, refresh_every_days: float
+    ) -> bool:
+        """Fine-tuning wins only if its runs cost less than H days of savings."""
+        runs = self.training_runs(horizon_days, refresh_every_days)
+        training = runs * self.fine_tuning_capex_usd
+        return training < horizon_days * self.daily_savings_usd
 
 
 @dataclass(frozen=True)
@@ -97,6 +115,10 @@ class DecisionTreeInput(BaseModel):
         ge=1,
     )
     gpu_hourly_cost_usd: float = Field(default=3.0, gt=0)
+    adapter_size_mb: float = Field(
+        default=200.0, gt=0, description="Size of one LoRA adapter (MB).")
+    pcie_gb_per_s: float = Field(
+        default=25.0, gt=0, description="Effective PCIe throughput (GB/s).")
 
     # Cost parameters
     rag_cost_per_query_usd: float = Field(default=0.00125, gt=0)
@@ -139,7 +161,8 @@ def fine_tuning_decision_tree(inp: DecisionTreeInput) -> DecisionTreeOutput:
 
     Gate 4 — Infrastructure:
         Fine-tuning without S-LoRA/Punica is economically prohibited below
-        ~10K queries/day (single-tenant GPU idle cost dominates). This gate
+        the break-even volume at your prices (single-tenant GPU idle cost
+        dominates). This gate
         verifies infrastructure availability and economic viability.
     """
     gates: list[DecisionGateResult] = []
@@ -211,12 +234,13 @@ def fine_tuning_decision_tree(inp: DecisionTreeInput) -> DecisionTreeOutput:
     # BEHAVIORAL / SYNTACTIC / SAFETY → Fine-tune target.
 
     if inp.knowledge_type in (KnowledgeType.FACTUAL, KnowledgeType.TEMPORAL):
-        warnings.append(
-            "REVERSAL CURSE WARNING [Berglund et al. 2023]: Factual knowledge "
-            "encoded in weights exhibits P(B|A) ≠ P(A|B). Forward queries train "
-            "correctly; reverse queries produce systematic hallucinations. "
-            "RAG is the correct substrate."
-        )
+        if inp.knowledge_type == KnowledgeType.FACTUAL:
+            warnings.append(
+                "REVERSAL CURSE WARNING [Berglund et al. 2023]: Factual knowledge "
+                "encoded in weights exhibits P(B|A) ≠ P(A|B). Forward queries train "
+                "correctly; reverse queries produce systematic hallucinations. "
+                "RAG is the correct substrate."
+            )
         gates.append(DecisionGateResult(
             gate_name="knowledge_type",
             triggered=True,
@@ -259,6 +283,8 @@ def fine_tuning_decision_tree(inp: DecisionTreeInput) -> DecisionTreeOutput:
     infra = InfrastructureProfile(
         gpu_hourly_cost_usd=inp.gpu_hourly_cost_usd,
         tenants_sharing_gpu=inp.slora_tenant_pool_size if inp.slora_available else 1,
+        adapter_size_mb=inp.adapter_size_mb,
+        pcie_gb_per_s=inp.pcie_gb_per_s,
     )
 
     breakeven = BreakevenAnalysis(
@@ -280,7 +306,14 @@ def fine_tuning_decision_tree(inp: DecisionTreeInput) -> DecisionTreeOutput:
         )
 
     be_result = breakeven.breakeven_days
-    if be_result == "NEVER" or be_result > inp.planning_horizon_days:
+    runs = breakeven.training_runs(
+        inp.planning_horizon_days, inp.update_frequency_days
+    )
+    refreshes_lose = not breakeven.wins_over_horizon(
+        inp.planning_horizon_days, inp.update_frequency_days
+    )
+    late = be_result == "NEVER" or be_result > inp.planning_horizon_days
+    if late or refreshes_lose:
         if be_result == "NEVER":
             warnings.append(
                 "ECONOMIC VETO: Fine-tuning NEVER breaks even at current query volume. "
@@ -288,11 +321,18 @@ def fine_tuning_decision_tree(inp: DecisionTreeInput) -> DecisionTreeOutput:
                 f"RAG savings (${breakeven.rag_cost_per_day_usd - breakeven.ft_variable_cost_per_day_usd:.2f}/day). "
                 "Increase tenant pool size (S-LoRA) or query volume before proceeding."
             )
-        else:
+        elif be_result > inp.planning_horizon_days:
             warnings.append(
                 f"ECONOMIC WARNING: Breakeven at {be_result:.0f} days exceeds "
                 f"planning horizon ({inp.planning_horizon_days} days). "
                 "Fine-tuning will not recover CapEx within the planning window."
+            )
+        else:
+            warnings.append(
+                f"ECONOMIC WARNING: {runs} training runs (one every "
+                f"{inp.update_frequency_days:.0f} days) cost more than "
+                f"{inp.planning_horizon_days} days of savings, although one "
+                f"run breaks even at {be_result:.0f} days."
             )
         gates.append(DecisionGateResult(
             gate_name="infrastructure",
@@ -317,7 +357,8 @@ def fine_tuning_decision_tree(inp: DecisionTreeInput) -> DecisionTreeOutput:
         triggered=False,
         recommended_strategy=target_ft_strategy,
         reasoning=(
-            f"Infrastructure gate cleared. Breakeven: {be_result:.0f} days. "
+            f"Infrastructure gate cleared. Breakeven: {be_result:.0f} days; "
+            f"{runs} training run(s) recovered within the horizon. "
             f"S-LoRA tenant pool: {inp.slora_tenant_pool_size}. "
             f"Adapter swap latency: {swap_latency_ms:.1f}ms."
         ),

@@ -23,11 +23,11 @@ CREATE TABLE IF NOT EXISTS checkpoints (
 );
 
 -- B-tree indexes on scalar metadata (fast equality/range queries)
-CREATE INDEX idx_checkpoints_trace_id ON checkpoints (trace_id);
-CREATE INDEX idx_checkpoints_updated_at ON checkpoints (updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_checkpoints_trace_id ON checkpoints (trace_id);
+CREATE INDEX IF NOT EXISTS idx_checkpoints_updated_at ON checkpoints (updated_at DESC);
 
 -- Partial index for human review queue (highly selective)
-CREATE INDEX idx_checkpoints_requires_human 
+CREATE INDEX IF NOT EXISTS idx_checkpoints_requires_human 
     ON checkpoints (requires_human) 
     WHERE requires_human = TRUE;
 
@@ -41,11 +41,15 @@ CREATE INDEX idx_checkpoints_requires_human
 -- CREATE INDEX idx_checkpoints_state_gin ON checkpoints USING GIN (state);
 
 -- **Partitioning Strategy (Mandatory for >10M checkpoints)**
--- For high-volume production, partition by created_at (monthly) to:
+-- For high-volume production, partition by a hash of execution_id to:
 -- 1. Keep index sizes manageable (<10GB per partition)
--- 2. Enable efficient archival (detach old partitions to S3)
+-- 2. Keep one row per execution: the key stays execution_id alone, so the
+--    first-save INSERT still conflicts. A date in the key would admit two.
 -- 3. Parallelize maintenance (VACUUM, ANALYZE per partition)
 --
--- Example:
--- CREATE TABLE checkpoints_2025_02 PARTITION OF checkpoints
---   FOR VALUES FROM ('2025-02-01') TO ('2025-03-01');
+-- On the partitioned table, leave out unique_trace_id: Postgres requires every
+-- UNIQUE constraint there to include the partition key.
+--
+-- Example (declare PARTITION BY HASH (execution_id) on the table):
+-- CREATE TABLE checkpoints_p0 PARTITION OF checkpoints
+--   FOR VALUES WITH (MODULUS 16, REMAINDER 0);  -- and REMAINDER 1..15

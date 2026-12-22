@@ -21,7 +21,7 @@ class L0Agent:
     A stateless, actionless conversational agent.
     No tool access. No state mutation.
     """
-    def __init__(self, model: str = "gpt-4o-mini"):
+    def __init__(self, model: str = "gpt-6-luna"):
         self.model = model
     
     def respond(self, input: ChatbotInput) -> ChatbotOutput:

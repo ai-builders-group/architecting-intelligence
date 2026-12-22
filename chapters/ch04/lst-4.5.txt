@@ -270,7 +270,7 @@ class ComplexityClassifier:
         
         Args:
             result: The original TriageResult.
-            judge_agrees: Whether the judge agrees the selected tier completed the task.
+            judge_agrees: Whether a judge label for this request names the predicted tier.
         """
         self._calibration_buffer.append((result.confidence, judge_agrees))
         
@@ -309,7 +309,8 @@ class ComplexityClassifier:
         
         A real implementation must load a receipt-pinned trained head and validate its artifact hash.
         
-        For this example, we return a mock callable with realistic behavior.
+        For this example, we return a mock callable. classify() normalizes its embeddings,
+        so this mock never returns Tier 3, whatever the prompt: replace it before you route.
         """
         def mock_head(embedding: np.ndarray) -> np.ndarray:
             """

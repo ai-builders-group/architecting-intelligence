@@ -12,8 +12,8 @@
 [Single sentence success predicate]
 
 ### Non-Goals (MUST NOT)
-- [ ] MUST NOT [action]
-- [ ] MUST NOT [action]
+- [ ] MUST NOT [action] (expected: [outcome])
+- [ ] MUST NOT [action] (expected: [outcome])
 
 ### Cognitive Budget
 - **Tier:** [L1 / L2 / L3]
@@ -41,3 +41,55 @@ $$
 ```python
 class Input(BaseModel):
     ...
+```
+
+### Output Schema
+```python
+class Output(BaseModel):
+    ...
+```
+
+### Context Budget
+| Component | Token Budget | Percentage |
+|:----------|:-------------|:-----------|
+| [System Prompt] | [X] | [Y%] |
+| [Output Buffer] | [X] | [Y%] |
+
+---
+
+## Plane 4: Trust Plane
+### Guardrails
+```python
+def guardrail_X(output: str) -> bool:
+    ...
+```
+
+### FMEA Matrix
+| Failure mode | Occurrence (O) | Severity (S) | Detectability (D) | RPN (O × S × D) | Control | Mitigation |
+|:-------------|:--|:--|:--|:----|:----------|:-----------|
+| [X] | [1-10] | [1-10] | [1-10] | [O × S × D] | [Check] | [Action] |
+
+### Exit Criteria
+Replace every placeholder with a real value: this block does not load as it stands.
+```python
+{
+    'confidence_threshold': 0.XX,
+    'max_retries': N,
+    'timeout_seconds': X.X
+}
+```
+
+---
+
+## Plane 5: Operational Metadata
+### Ownership
+- **Team:** `[team@company.com]`
+- **On-call:** `[Slack channel]`
+
+### Deployment Stage
+- **Current:** [dev / staging / canary / production]
+- **Last Evaluation:** `[YYYY-MM-DD]`
+- **Pass Rate:** [0.XX]
+
+### Review Cadence
+- **Next Review:** `[YYYY-MM-DD]`

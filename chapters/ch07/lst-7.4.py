@@ -26,10 +26,12 @@ async def human_review_node(
     can_escalate = admission_controller.should_admit_escalation(
         confidence_score=state.confidence,
         threshold=state.escalation_threshold,
+        mandatory=state.mandatory_review,  # set by a hard risk rule
     )
     
     if not can_escalate:
-        # Queue saturated. Signal backpressure to router.
+        # Queue saturated. Signal backpressure to router; a mandatory review
+        # that cannot be admitted is denied, never run autonomously.
         return EscalationResponse(
             status="rejected",
             reason="Human review queue at capacity",

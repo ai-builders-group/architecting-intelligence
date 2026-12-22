@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, computed_field
 class GateVerdict(str, Enum):
     PASSED = "passed"
     FAILED = "failed"
+    WARNING = "warning"
 
 
 class IntendedUse(BaseModel):

@@ -59,15 +59,29 @@ class CircuitBreakerSupervisor:
         self.current_queue_depth = max(0, self.current_queue_depth - 1)  # Decrement queue
         self._update_mode()
     
+    def record_expiry(self):
+        """An expired request leaves the queue; it is no decision, so no rate changes."""
+        self.current_queue_depth = max(0, self.current_queue_depth - 1)
+        self._update_mode()
+    
     def record_escalation(self):
         """Record a new escalation (increments queue depth)."""
         self.current_queue_depth += 1
         self._check_queue_overflow()
     
     def _update_mode(self):
-        """Adjust supervision mode based on rejection rate."""
+        """Adjust supervision mode based on rejection rate, once there is room."""
+        if (self.current_mode.mode == "load_shedding"
+                and self.current_queue_depth > self.max_queue_depth):
+            return  # Still over the limit: keep shedding, whatever the rate
         if len(self.rejection_history) < 20:
-            # Not enough data to make a decision
+            # Not enough data for the rate, but shedding ends once there is room
+            if self.current_mode.mode == "load_shedding":
+                self.current_mode = SupervisionMode(
+                    mode="exception_handler",
+                    reason="Queue depth back within capacity",
+                    triggered_at=datetime.now(UTC),
+                )
             return
         
         rejection_rate = sum(1 for _, rejected in self.rejection_history if rejected) / len(self.rejection_history)

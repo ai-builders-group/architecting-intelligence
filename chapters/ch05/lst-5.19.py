@@ -5,9 +5,11 @@ from typing import Optional
 from datetime import datetime, timezone
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.pool import QueuePool
 
 class StateMetadata(BaseModel):
+    model_config = ConfigDict(extra="allow")  # keeps 5.16's schema_version
     execution_id: str
     trace_id: str
     created_at: datetime
@@ -36,8 +38,8 @@ class PostgresCheckpointer:
     **Scaling Constraints**:
     - **Throughput Ceiling**: ~200 TPS per Postgres writer (network + WAL bottleneck).
     - **State Size Ceiling**: Comfortable up to 1MB per row; degrades beyond 10MB (TOAST overhead).
-    - **Write Amplification**: Full-state UPSERT is O(N) in state size. For workflows >20 nodes,
-      implement delta logging (see ADR-04.4).
+    - **Write Amplification**: Full-state rewrite is O(N) in state size. For workflows >20 nodes,
+      implement delta logging (see ADR-05.4).
     
     **When to Migrate Away**:
     - **>1K TPS**: Implement delta logging or partition to DynamoDB.
@@ -77,22 +79,24 @@ class PostgresCheckpointer:
         if the database version matches. This prevents lost updates when multiple processes
         checkpoint the same execution_id concurrently (e.g., in a distributed deployment).
         
-        **Idempotency**: Calling save() multiple times with the same `execution_id`
-        updates the existing row (UPSERT semantics).
+        **First save**: With `expected_version=None` the save is a plain INSERT at version 1.
+        A second first save of the same `execution_id` fails on the duplicate key and raises
+        OptimisticLockError; reload the row and yield to the writer that created it.
         
         Args:
             state: The agent state to persist.
             expected_version: The version we expect the DB to have. If None, this is
-                             the first save (INSERT). If provided, we enforce version
-                             matching (UPDATE with WHERE clause).
+                             the first save (INSERT, rejected if the row exists). If
+                             provided, we enforce version matching (UPDATE with WHERE clause).
         
         Returns:
             The new version number after successful save.
         
         Raises:
-            OptimisticLockError: If version mismatch detected (concurrent write conflict).
+            OptimisticLockError: If version mismatch detected (concurrent write conflict),
+                or if a first save finds the execution_id already present.
         
-        **Performance Note**: This method UPSERTs the FULL state blob. For workflows
+        **Performance Note**: This method writes the FULL state blob. For workflows
         with large history logs (>1MB), this creates O(N²) write amplification over
         the lifetime of the agent. Mitigation strategies (choose based on scale):
         
@@ -101,10 +105,10 @@ class PostgresCheckpointer:
            Reconstruct current state via `SELECT ... ORDER BY seq` on demand.
         3. **State Partitioning**: Move `history` to a one-to-many `agent_history` table.
            Checkpoint only scratchpad + flags on every node; batch-append history every 10 nodes.
-        4. **Snapshot + Delta Hybrid**: Full checkpoint every 10 nodes; deltas in between.
+        4. **Snapshot + Delta Hybrid**: A delta every step, plus a full checkpoint every 10 nodes.
            On load, fetch latest snapshot + replay tail (LSM-tree pattern).
         
-        See ADR-04.4 for detailed trade-off analysis and implementation guidance.
+        See ADR-05.4 for detailed trade-off analysis and implementation guidance.
         """
         # Update the timestamp
         state.metadata.updated_at = datetime.now(timezone.utc)
@@ -112,9 +116,10 @@ class PostgresCheckpointer:
         # Serialize to JSON (Pydantic V2 API)
         state_json = state.model_dump(mode='json')
         
-        # UPSERT query with optimistic locking
+        # First save inserts; later saves update with optimistic locking
         if expected_version is None:
-            # First save: initialize version to 1
+            # First save: plain INSERT at version 1. No ON CONFLICT: an upsert here would
+            # let a second first writer overwrite the row and bypass the version check.
             query = text("""
                 INSERT INTO checkpoints (
                     execution_id, trace_id, created_at, updated_at, state,
@@ -123,13 +128,6 @@ class PostgresCheckpointer:
                     :execution_id, :trace_id, :created_at, :updated_at, :state,
                     :current_node, :is_complete, :requires_human, 1
                 )
-                ON CONFLICT (execution_id) DO UPDATE SET
-                    updated_at = EXCLUDED.updated_at,
-                    state = EXCLUDED.state,
-                    current_node = EXCLUDED.current_node,
-                    is_complete = EXCLUDED.is_complete,
-                    requires_human = EXCLUDED.requires_human,
-                    version = checkpoints.version + 1
                 RETURNING version
             """)
         else:
@@ -148,16 +146,24 @@ class PostgresCheckpointer:
         
         with self.engine.connect() as conn:
             if expected_version is None:
-                result = conn.execute(query, {
-                    "execution_id": state.metadata.execution_id,
-                    "trace_id": state.metadata.trace_id,
-                    "created_at": state.metadata.created_at,
-                    "updated_at": state.metadata.updated_at,
-                    "state": json.dumps(state_json),
-                    "current_node": state.current_node,
-                    "is_complete": state.is_complete,
-                    "requires_human": state.requires_human
-                })
+                try:
+                    result = conn.execute(query, {
+                        "execution_id": state.metadata.execution_id,
+                        "trace_id": state.metadata.trace_id,
+                        "created_at": state.metadata.created_at,
+                        "updated_at": state.metadata.updated_at,
+                        "state": json.dumps(state_json),
+                        "current_node": state.current_node,
+                        "is_complete": state.is_complete,
+                        "requires_human": state.requires_human
+                    })
+                except IntegrityError as exc:
+                    conn.rollback()
+                    raise OptimisticLockError(
+                        f"First save for execution_id="
+                        f"{state.metadata.execution_id} found an existing row. "
+                        f"Reload it and yield to the writer that created it."
+                    ) from exc
             else:
                 result = conn.execute(query, {
                     "execution_id": state.metadata.execution_id,
@@ -182,14 +188,18 @@ class PostgresCheckpointer:
             new_version = result.fetchone()[0]
             return new_version
     
-    def load(self, execution_id: str) -> Optional[AgentState]:
+    def load(self, execution_id: str) -> Optional[tuple[AgentState, int]]:
         """
         Retrieve a checkpoint by execution_id.
         
         Returns:
-            The deserialized AgentState, or None if not found.
+            The deserialized AgentState and its version, or None if not found.
+            Pass the version to the next save() as `expected_version`.
         """
-        query = text("SELECT state FROM checkpoints WHERE execution_id = :execution_id")
+        query = text("""
+            SELECT state, version FROM checkpoints
+            WHERE execution_id = :execution_id
+        """)
         
         with self.engine.connect() as conn:
             result = conn.execute(query, {"execution_id": execution_id}).fetchone()
@@ -199,7 +209,7 @@ class PostgresCheckpointer:
             
             # Deserialize from JSONB
             state_dict = json.loads(result[0]) if isinstance(result[0], str) else result[0]
-            return AgentState(**state_dict)
+            return AgentState(**state_dict), result[1]
     
     def list_pending_human_reviews(self) -> list[AgentState]:
         """

@@ -20,12 +20,23 @@ class FailureType(str, Enum):
     TIMEOUT = "timeout"
     API_ERROR = "api_error"
     VALIDATION_FAILED = "validation_failed"
+    SAFETY_REFUSAL = "safety_refusal"
     TERMINAL = "terminal"
 
 TRANSIENT_FAILURES = {FailureType.TIMEOUT.value, FailureType.API_ERROR.value}
 
 class ProviderUnavailable(RuntimeError):
     """Every attempt on a tier was a provider error: do not pay the next tier."""
+
+class SafetyRefusal(RuntimeError):
+    """A safety refusal: no retry, escalation or commit. The caller handles it."""
+
+class CommitFailed(RuntimeError):
+    """An error in or after the commit: the effects may have landed. Don't run the
+    model again: repeat the commit with this output under the same intent_key."""
+    def __init__(self, output: AgentOutput):
+        super().__init__("Commit not confirmed")
+        self.output = output
 
 class EscalationConfig(BaseModel):
     """Configuration for escalation behavior."""
@@ -67,6 +78,7 @@ class EscalationLoop:
         Args:
             clients: Dictionary mapping tiers to their model clients.
             validator: Function that validates outputs and returns (is_valid, failure_type).
+                A safety refusal returns SAFETY_REFUSAL or raises SafetyRefusal.
             config: Escalation configuration.
             telemetry: Optional telemetry emitter.
         """
@@ -102,6 +114,9 @@ class EscalationLoop:
             Tuple of (output, metadata) with full execution trace.
         
         Raises:
+            SafetyRefusal: On a safety refusal, at once, outside the cascade.
+            ProviderUnavailable: If every attempt on a tier was a provider error.
+            CommitFailed: On any error after validation. Carries the validated output.
             RuntimeError: If all tiers fail (terminal failure).
         """
         start_time = datetime.utcnow()
@@ -136,6 +151,7 @@ class EscalationLoop:
             
             for retry in range(self.config.max_retries_per_tier):
                 total_attempts += 1
+                is_valid = False
                 
                 # Exponential backoff with jitter (skip for first attempt)
                 if retry > 0:
@@ -157,6 +173,8 @@ class EscalationLoop:
                     
                     # Validate output
                     is_valid, failure_type = self.validator(output)
+                    if failure_type == FailureType.SAFETY_REFUSAL:
+                        raise SafetyRefusal(tier.name)  # exits before any commit
                     
                     if is_valid:
                         await self.commit_effects(
@@ -210,7 +228,23 @@ class EscalationLoop:
                     if failure_type not in TRANSIENT_FAILURES:
                         break  # capability failure: escalate now
                 
-                except asyncio.TimeoutError:
+                except SafetyRefusal:
+                    logger.warning(
+                        "escalation.safety_refusal",
+                        tier=tier.name,
+                        request_id=request_id
+                    )
+                    raise  # terminal: no retry, no escalation, not an API_ERROR
+                
+                except asyncio.TimeoutError as e:
+                    if is_valid:  # the commit timed out, not the model
+                        logger.error(
+                            "escalation.commit_unconfirmed",
+                            tier=tier.name,
+                            error=type(e).__name__,
+                            request_id=request_id
+                        )
+                        raise CommitFailed(output) from e
                     failure_history.append({
                         "tier": tier.name,
                         "failure_type": FailureType.TIMEOUT.value,
@@ -226,6 +260,14 @@ class EscalationLoop:
                     )
                 
                 except Exception as e:
+                    if is_valid:  # the commit failed, not the model
+                        logger.error(
+                            "escalation.commit_unconfirmed",
+                            tier=tier.name,
+                            error=type(e).__name__,
+                            request_id=request_id
+                        )
+                        raise CommitFailed(output) from e
                     failure_history.append({
                         "tier": tier.name,
                         "failure_type": FailureType.API_ERROR.value,
@@ -285,8 +327,9 @@ class EscalationLoop:
         )
     
     async def commit_effects(self, output: AgentOutput, idempotency_key: str) -> None:
-        """Commit the validated output's held effects once, under the business-intent key."""
-        return None
+        """Yours to write: commit the validated output's held effects once, under the
+        business-intent key. If no tier holds effects, override it with a no-op."""
+        raise NotImplementedError("Write commit_effects: nothing was committed")
     
     async def _backoff(self, attempt: int) -> None:
         """Implement exponential backoff with jitter."""

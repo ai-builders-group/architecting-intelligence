@@ -3,9 +3,10 @@
 from temporalio import workflow, activity
 from temporalio.common import RetryPolicy
 from datetime import timedelta
-from openai import AsyncOpenAI
 
-client = AsyncOpenAI()
+with workflow.unsafe.imports_passed_through():
+    from openai import AsyncOpenAI
+    client = AsyncOpenAI()
 
 @activity.defn
 async def summarize_history_activity(

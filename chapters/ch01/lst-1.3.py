@@ -9,7 +9,7 @@ class StochasticResult(BaseModel, Generic[T]):
     threshold: ClassVar[float] = 0.85
     FORBIDDEN_PHRASES: ClassVar[list[str]] = ["I'm not sure"]
     data: Optional[T] = None
-    confidence_score: float = Field(ge=0.0, le=1.0)
+    confidence_score: float = Field(strict=True, ge=0.0, le=1.0)
     reasoning_trace: list[str] = Field(default_factory=list)
     @property
     def is_reliable(self) -> bool:

@@ -29,6 +29,26 @@ class MetadataAudit(BaseModel):
     corrections: list[dict] = Field(default_factory=list)
     last_corrected_at: Optional[datetime] = None
 
+# Operators of lst-9.17
+FILTER_CHECKS = {
+    "==": lambda stored, value: stored == value,
+    ">=": lambda stored, value: stored is not None and stored >= value,
+    "<=": lambda stored, value: stored is not None and stored <= value,
+    "in": lambda stored, value: stored in value,
+    "contains": lambda stored, value: stored is not None and value in stored,
+}
+
+def passes_filter(stored, condition) -> bool:
+    """
+    True if a stored value passes one applied filter.
+    
+    A dict maps operators to values, and all must hold: {">=": start, "<=": end}.
+    A list passes if it holds the stored value. Any other value must be equal.
+    """
+    if isinstance(condition, dict):
+        return all(FILTER_CHECKS[op](stored, value) for op, value in condition.items())
+    return stored == condition or (isinstance(condition, list) and stored in condition)
+
 class MetadataDebugger:
     """
     Tools for diagnosing and correcting metadata-induced retrieval failures.
@@ -68,30 +88,31 @@ class MetadataDebugger:
     def diagnose_null_result(
         self,
         query: str,
-        expected_document_id: str,
+        expected_chunk_id: str,
         applied_filters: dict,
         caller: str,
         tenant_id: str
     ) -> dict:
         """
-        Diagnose why a known-relevant document was not retrieved.
+        Diagnose why a known-relevant chunk was not retrieved.
+        Metadata is stored per chunk, so pass a chunk ID, not a document ID.
         Returns root cause analysis.
         """
-        # Step 1: Fetch the document's metadata
-        doc_metadata = self.vector_db.get_metadata(expected_document_id, tenant_id)
+        # Step 1: Fetch the chunk's metadata
+        doc_metadata = self.vector_db.get_metadata(expected_chunk_id, tenant_id)
         
         if doc_metadata is None:
-            return {"error": "Document not in index"}
+            return {"error": "Chunk not in index"}
         
         # Step 2: Fetch audit trail
-        audit = self.audit_store.get(expected_document_id)
+        audit = self.audit_store.get(expected_chunk_id)
         
         # Step 3: Check which filter failed
         failed_filters = []
         for filter_field, filter_value in applied_filters.items():
             doc_value = doc_metadata.get(filter_field)
             
-            if doc_value != filter_value:
+            if not passes_filter(doc_value, filter_value):
                 failed_filters.append({
                     "field": filter_field,
                     "expected": filter_value,
@@ -107,7 +128,7 @@ class MetadataDebugger:
             bypass_metadata_filters=True
         )
         for rank, result in enumerate(bypass_results, start=1):
-            if result.chunk_id == expected_document_id:
+            if result.chunk_id == expected_chunk_id:
                 bypass_rank = rank
                 break
         
@@ -133,6 +154,8 @@ class MetadataDebugger:
         """
         # Capture the metadata before it is overwritten
         old_metadata = self.vector_db.get_metadata(chunk_id, tenant_id)
+        if old_metadata is None:  # unknown, or another tenant's: write nothing
+            raise LookupError("No such chunk in this tenant")
         
         # Log correction in audit trail
         correction_entry = {

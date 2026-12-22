@@ -1,6 +1,7 @@
 # --8<-- [start:lst-10.3]
 # src/08_retrieval_topology/dense_retriever.py
 import asyncio
+import json
 from typing import Any
 import asyncpg
 from datetime import datetime, UTC
@@ -18,6 +19,8 @@ class DenseRetriever:
         tenant_id: str,
         top_k: int = 5,
         filters: dict[str, str] | None = None,
+        *,
+        acl_groups: list[str],
     ) -> list[ChildChunk]:
         """Cosine similarity search with optional metadata filtering."""
         
@@ -37,12 +40,19 @@ class DenseRetriever:
                 conditions.append(f"metadata->>${key_idx}::text = ${len(params)}")
             filter_clause = "AND " + " AND ".join(conditions)
         
+        # The caller's groups, from the verified session. Both tables need an
+        # acl_groups text[] column. No groups, on the caller or the row: no match.
+        # A user gets the whole parent, so give it only groups that may read all of it.
+        params.append(acl_groups)
+        filter_clause += f" AND acl_groups && ${len(params)}::text[]"
+        
         sql = f"""
             SELECT 
-                chunk_id, parent_id, content, embedding, position, metadata
+                chunk_id, parent_id, content, embedding::real[] AS embedding,
+                position, metadata
             FROM child_chunks
             WHERE tenant_id = $3 {filter_clause}
-            ORDER BY embedding <=> $1::vector
+            ORDER BY embedding <=> $1::real[]::vector
             LIMIT $2
         """
         
@@ -56,7 +66,8 @@ class DenseRetriever:
                 content=row["content"],
                 embedding=row["embedding"],
                 position=row["position"],
-                metadata=row["metadata"],
+                metadata=(json.loads(row["metadata"])  # str unless the pool has a jsonb codec
+                          if isinstance(row["metadata"], str) else row["metadata"]),
             )
             for row in rows
         ]
@@ -66,15 +77,20 @@ class DenseRetriever:
         query: str,
         tenant_id: str,
         top_k: int = 5,
+        filters: dict[str, str] | None = None,
+        *,
+        acl_groups: list[str],
     ) -> RetrievalContext:
         """Two-stage retrieval: chunks → parents."""
         start = datetime.now(UTC)
         
         # Stage 1: Retrieve child chunks
-        chunks = await self.retrieve(query, tenant_id=tenant_id, top_k=top_k)
+        chunks = await self.retrieve(
+            query, tenant_id=tenant_id, top_k=top_k,
+            filters=filters, acl_groups=acl_groups)
         
         # Stage 2: Fetch parent documents
-        parent_ids = list({chunk.parent_id for chunk in chunks})
+        parent_ids = list(dict.fromkeys(chunk.parent_id for chunk in chunks))
         
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(
@@ -82,10 +98,15 @@ class DenseRetriever:
                 SELECT document_id, content, summary, source_uri, ingested_at, chunk_ids
                 FROM parent_documents
                 WHERE document_id = ANY($1::text[]) AND tenant_id = $2
+                    AND acl_groups && $3::text[]
                 """,
                 parent_ids,
                 tenant_id,
+                acl_groups,
             )
+        
+        # The rows come back in no fixed order: sort them by their best chunk
+        rows = sorted(rows, key=lambda row: parent_ids.index(row["document_id"]))
         
         parents = [
             ParentDocument(
@@ -113,5 +134,6 @@ class DenseRetriever:
     async def _embed(self, text: str) -> list[float]:
         # In 2026, we use Matryoshka-capable embeddings (e.g. text-embedding-3-large)
         # allowing us to truncate 3072 dims to 1536 or 768 for cost/performance.
-        return [0.0] * 1536
+        raise NotImplementedError(
+            "Override _embed() and call the embedding model that built your index")
 # --8<-- [end:lst-10.3]

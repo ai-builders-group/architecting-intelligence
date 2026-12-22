@@ -1,6 +1,6 @@
 # Verifier consensus escalation sketch (lst-7.24)
 
-Outlines parallel verifier voting and escalation thresholds with placeholder model responses and action name comparison.
+Outlines parallel verifier voting and escalation thresholds. It compares the tool and its arguments, and raises until you connect a verifier model.
 
 - **Chapter:** 07
 - **Class:** Sketch

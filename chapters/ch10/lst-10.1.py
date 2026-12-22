@@ -6,7 +6,7 @@ from typing import Optional
 
 class ChildChunk(BaseModel):
     """The indexed unit: optimized for retrieval precision."""
-    chunk_id: str = Field(description="Unique identifier (UUIDv7)")
+    chunk_id: str = Field(description="Deterministic ID, built as in lst-9.22")
     parent_id: str = Field(description="Foreign key to ParentDocument")
     content: str = Field(description="128-512 tokens of text")
     embedding: list[float] = Field(description="Dense vector (e.g., 1536-dim)")

@@ -77,8 +77,12 @@ class FallbackExecutor:
             "router_version": decision.classifier_version
         }
         
-        # Step 2: Check circuit breaker for predicted tier
-        if not self.breaker_for(decision.predicted_tier).allow_request():
+        # Step 2: Check circuit breaker for predicted tier; a low-confidence
+        # request goes to the fallback tier, so it must not use up the probe
+        if (
+            decision.confidence >= self.threshold
+            and not self.breaker_for(decision.predicted_tier).allow_request()
+        ):
             logger.warning(
                 "fallback.circuit_open",
                 tier=decision.predicted_tier.name,
@@ -240,10 +244,13 @@ class CircuitBreaker:
             self._probe_out = False
     
     def admit_one_probe(self) -> bool:
-        """HALF_OPEN admits one probe at a time, until its outcome is recorded."""
-        if self._probe_out:
+        """HALF_OPEN admits one probe at a time, until its outcome or the timeout."""
+        now = datetime.utcnow()
+        if self._probe_out and now - self.last_failure_time <= self.timeout:
             return False
         self._probe_out = True
+        # With no outcome by the end of this timeout, another probe goes out
+        self.last_failure_time = now
         return True
     
     def allow_request(self):

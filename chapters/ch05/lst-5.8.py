@@ -54,7 +54,9 @@ class AgenticState(AgentState):
         ge=0,
         description="Failed passes in the current ReAct cycle."
     )
-    max_attempts: int = Field(default=3, description="Attempts allowed in all.")
+    max_attempts: int = Field(
+        default=3, ge=1, description="Attempts allowed in all."
+    )
     
     # History (Immutable)
     thoughts: List[ThoughtStep] = Field(

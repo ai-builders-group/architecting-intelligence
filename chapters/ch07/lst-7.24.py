@@ -88,26 +88,26 @@ class MultiHeadVerifier:
         Output your own decision in the same format.
         """
         
-        # Call verifier model (implementation depends on LLM client)
+        # Call your verifier model here and return its own decision:
         # response = await llm_client.generate(model=model_id, prompt=verifier_prompt)
+        # return VerificationResult(model_id=model_id, decision=..., ...)
         
-        # For demonstration, return placeholder
-        return VerificationResult(
-            model_id=model_id,
-            decision=primary_output,  # Replace with actual verifier output
-            reasoning="Verifier reasoning trace",
-            confidence=0.9,
-        )
+        # Until then, raise. verify() counts an exception as a disagreement, so
+        # the proposal goes to a person instead of passing unchecked.
+        raise NotImplementedError("Connect a verifier model")
     
     def _decisions_match(self, decision_a: dict, decision_b: dict) -> bool:
         """
-        Check semantic equivalence of decisions.
+        Check that two tool calls would do the same thing.
         
-        Implementation depends on decision schema. For structured output:
-        - Compare action names
-        - Compare critical parameters (e.g., amounts, IDs)
-        - Allow tolerance for cosmetic differences (wording, formatting)
+        A decision is the tool call from Listing 7.25: {"tool": ..., "args": {...}}.
+        The tool and every argument must be equal. If some arguments are free text,
+        compare the ones that matter (e.g., amounts, IDs) and ignore the wording.
         """
-        # Example: exact match on action type
-        return decision_a.get("action") == decision_b.get("action")
+        if not decision_a.get("tool") or "args" not in decision_a:
+            return False  # nothing to compare is not agreement
+        return (
+            decision_a["tool"] == decision_b.get("tool")
+            and decision_a["args"] == decision_b.get("args")
+        )
 # --8<-- [end:lst-7.24]

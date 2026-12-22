@@ -1,26 +1,26 @@
-from pydantic import BaseModel, Field, field_validator
-from typing import Literal
-import re
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Callable, Dict, List, Literal
+from datetime import datetime
 
-# 1. Input Schema
-class RefundRequest(BaseModel):
-    order_id: str = Field(..., pattern=r'^ORD-\d{6}$')
-    reason: Literal["defective", "wrong_item", "not_needed"]
-    customer_tier: Literal["free", "pro", "enterprise"]
-    
-    @field_validator('order_id')
-    @classmethod
-    def validate_order_format(cls, v: str) -> str:
-        if not re.match(r'^ORD-\d{6}$', v):
-            raise ValueError("order_id must match format ORD-XXXXXX")
-        return v
+# 1. Input Schema (Listing 2.11)
+class RefundInput(BaseModel):
+    """Binding input contract. Breaking changes need a major version bump.
+    tenant_id and customer_id are never fields here: the dispatcher binds them
+    from the session before any tool runs."""
+    model_config = ConfigDict(extra="forbid")
+    order_id: str = Field(
+        ...,
+        pattern=r'^ORD-\d{8}$',
+        description="Order identifier. Format: ORD-XXXXXXXX"
+    )
+    reason: Literal["defective", "wrong_item", "changed_mind"]
+    timestamp: datetime
+    user_tier: Literal["free", "pro", "enterprise"]
 
-# 2. Output Schema
-class RefundDecision(BaseModel):
-    approved: bool
-    refund_amount: float = Field(..., ge=0, le=10000)
-    reasoning: str = Field(..., min_length=50)
-    confidence: float = Field(..., ge=0.0, le=1.0)
+# 2. Output Schema: RefundDecision from Listing 2.12 (chapters/ch02/lst-2.12.py).
+#    outcome is "approve", "deny" or "escalate"; it carries order_id, a Decimal
+#    refund_amount, reasoning of at least 100 characters, policy_section and
+#    confidence, and an approval above REFUND_AUTO_LIMIT raises NeedsManager.
 
 # 3. The Contract
 class RefundAgent(AgenticContract):
@@ -30,7 +30,7 @@ class RefundAgent(AgenticContract):
     
     @property
     def input_schema(self) -> type[BaseModel]:
-        return RefundRequest
+        return RefundInput
     
     @property
     def context_scope(self) -> List[str]:
@@ -62,8 +62,4 @@ class RefundAgent(AgenticContract):
     
     @property
     def exit_criteria(self) -> Dict[str, float | int]:
-        return {
-            'confidence_threshold': 0.85,
-            'max_retries': 2,
-            'timeout_seconds': 15.0
-        }
+        return EXIT_CRITERIA  # lst-2.14: the one threshold lst-2.13 reads too

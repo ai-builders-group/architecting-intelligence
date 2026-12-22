@@ -572,7 +572,8 @@ class AuthorizationDecision(FrozenModel):
 
 
 class UseLimitRecord(FrozenModel):
-    """The server-side record that makes a capability single-use (H6)."""
+    """Process-local use record (H6). Durable single use needs shared atomic
+    consumption."""
 
     capability_id: Digest
     max_uses: Version

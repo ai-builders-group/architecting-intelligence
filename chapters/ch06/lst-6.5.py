@@ -37,7 +37,9 @@ class TransactionApprovalWorkflow:
                     "should be flagged.",
                     model,
                 ],
-                start_to_close_timeout=timedelta(seconds=30)
+                start_to_close_timeout=timedelta(seconds=30),
+                schedule_to_close_timeout=timedelta(seconds=120),  # all attempts
+                retry_policy=RetryPolicy(maximum_attempts=3),
             )
             
             # Wait for human approval (Workflow signal)

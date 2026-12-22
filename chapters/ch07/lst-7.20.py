@@ -2,13 +2,15 @@
 # src/agent/checkpoint.py
 import hashlib
 import hmac
+import json
 import secrets
-from datetime import datetime, timedelta
+from datetime import UTC, datetime
 from typing import Optional
 from uuid import UUID, uuid4
 
 import asyncpg
 from pydantic import BaseModel, Field
+from pydantic_core import to_json
 
 class CheckpointMetadata(BaseModel):
     """Metadata for a suspended workflow checkpoint."""
@@ -31,6 +33,14 @@ class AgentCheckpoint(BaseModel):
     approver_id: Optional[str] = None  # the named approver
     duplicate: bool = False  # True when this resume was already claimed
     result: Optional[dict] = None  # Recorded result, set on a duplicate
+    decision: Optional[bool] = None  # Recorded decision, set by claim(): act on this one
+
+def _dump(value: Optional[dict]) -> Optional[str]:
+    # to_json takes datetimes and UUIDs too; Postgres refuses NaN, so it becomes null
+    return None if value is None else to_json(value, inf_nan_mode="null").decode()
+
+def _load(value):
+    return json.loads(value) if isinstance(value, str) else value
 
 class CheckpointManager:
     """Postgres-backed durable state manager for agent workflows."""
@@ -108,34 +118,34 @@ class CheckpointManager:
         resume_token = self._generate_resume_token(checkpoint_id)
         token_hash = hashlib.sha256(resume_token.encode()).hexdigest()
         
-        expires_at = None
-        if ttl_hours:
-            expires_at = datetime.utcnow() + timedelta(hours=ttl_hours)
-        
         async with self.pool.acquire() as conn:
-            await conn.execute(
+            # The database sets and checks the expiry: one clock. The column may be
+            # timestamptz, or timestamp if every session uses the same time zone
+            expires_at = await conn.fetchval(
                 """
                 INSERT INTO agent_checkpoints (
                     run_id, checkpoint_id, node_name, state_snapshot,
                     resume_token_hash, agent_version, schema_version, expires_at,
                     tenant_id, approver_id
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                ) VALUES ($1, $2, $3, $4::text::jsonb, $5, $6, $7,
+                          now() + $8 * interval '1 hour', $9, $10)
+                RETURNING expires_at::timestamptz
                 """,
                 run_id,
                 checkpoint_id,
                 node_name,
-                state_snapshot,  # Postgres JSONB handles dict automatically
+                _dump(state_snapshot),  # asyncpg does not encode a dict as JSONB
                 token_hash,
                 agent_version,
                 "v1",
-                expires_at, tenant_id, approver_id,
+                ttl_hours or None, tenant_id, approver_id,
             )
         
         return CheckpointMetadata(
             run_id=run_id,
             checkpoint_id=checkpoint_id,
             node_name=node_name,
-            created_at=datetime.utcnow(),
+            created_at=datetime.now(UTC),
             expires_at=expires_at,
             resume_token=resume_token,
         )
@@ -166,7 +176,7 @@ class CheckpointManager:
                 """
                 SELECT run_id, checkpoint_id, node_name, state_snapshot,
                        tenant_id, approver_id,
-                       agent_version, schema_version, expires_at
+                       agent_version, schema_version, expires_at < now() AS expired
                 FROM agent_checkpoints
                 WHERE resume_token_hash = $1
                 """,
@@ -177,14 +187,14 @@ class CheckpointManager:
                 return None
             
             # Check expiration
-            if row["expires_at"] and datetime.utcnow() > row["expires_at"]:
+            if row["expired"]:
                 return None
             
             return AgentCheckpoint(
                 run_id=row["run_id"],
                 checkpoint_id=row["checkpoint_id"],
                 node_name=row["node_name"],
-                state_snapshot=row["state_snapshot"],
+                state_snapshot=_load(row["state_snapshot"]),
                 agent_version=row["agent_version"],
                 schema_version=row["schema_version"],
                 tenant_id=row["tenant_id"], approver_id=row["approver_id"],
@@ -217,7 +227,7 @@ class CheckpointManager:
             row = await conn.fetchrow(
                 """
                 SELECT run_id, checkpoint_id, node_name, state_snapshot,
-                       agent_version, schema_version
+                       agent_version, schema_version, decision
                 FROM agent_checkpoints
                 WHERE checkpoint_id = $1
                 """,
@@ -229,9 +239,10 @@ class CheckpointManager:
                     run_id=row["run_id"],
                     checkpoint_id=row["checkpoint_id"],
                     node_name=row["node_name"],
-                    state_snapshot=row["state_snapshot"],
+                    state_snapshot=_load(row["state_snapshot"]),
                     agent_version=row["agent_version"],
                     schema_version=row["schema_version"],
+                    decision=row["decision"],
                 )
             
             # Duplicate resume: act on nothing, return the recorded result
@@ -239,11 +250,12 @@ class CheckpointManager:
                 "SELECT result FROM agent_checkpoints WHERE checkpoint_id = $1",
                 checkpoint_id,
             )
+            result = _load(result)
             return AgentCheckpoint(
                 run_id=row["run_id"],
                 checkpoint_id=row["checkpoint_id"],
                 node_name=row["node_name"],
-                state_snapshot=row["state_snapshot"],
+                state_snapshot=_load(row["state_snapshot"]),
                 agent_version=row["agent_version"],
                 schema_version=row["schema_version"],
                 duplicate=True,
@@ -251,21 +263,25 @@ class CheckpointManager:
             )
     
     async def record_result(self, checkpoint_id: UUID, result: dict) -> None:
-        """Store the result of the resumed run so a duplicate resume can replay it."""
+        """Store the resumed run's result, once, so a duplicate resume can replay it."""
         async with self.pool.acquire() as conn:
             await conn.execute(
                 """
                 UPDATE agent_checkpoints
-                SET result = $2
-                WHERE checkpoint_id = $1
+                SET result = $2::text::jsonb
+                WHERE checkpoint_id = $1 AND result IS NULL
                 """,
                 checkpoint_id,
-                result,
+                _dump(result),
             )
     
     async def cleanup_expired(self) -> int:
         """
-        Delete expired checkpoints (to be called by cron job).
+        Delete expired checkpoints that nobody decided (to be called by cron job).
+        
+        A decided row is the record of who approved what, so it stays. Archive or
+        delete those rows under your own retention rules: state_snapshot can hold
+        customer data.
         
         Returns:
             Number of rows deleted
@@ -275,6 +291,7 @@ class CheckpointManager:
                 """
                 DELETE FROM agent_checkpoints
                 WHERE expires_at IS NOT NULL AND expires_at < NOW()
+                    AND decision IS NULL
                 """
             )
             # Extract row count from result string "DELETE N"

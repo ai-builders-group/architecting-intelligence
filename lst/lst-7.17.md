@@ -1,6 +1,6 @@
 # Slack approval request notifier (lst-7.17)
 
-Posts proposal details and approval or rejection buttons to a Slack webhook.
+Posts proposal details and approval or rejection buttons that reference the displayed proposal to a Slack webhook, and resolves a click only against the proposal still pending.
 
 - **Chapter:** 07
 - **Class:** Needs service slack-webhook

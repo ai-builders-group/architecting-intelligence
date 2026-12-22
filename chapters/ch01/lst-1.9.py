@@ -1,8 +1,19 @@
 # --8<-- [start:lst-1.9]
 # src/agents/l1_copilot.py
-from pydantic import BaseModel, Field
-from typing import Dict, Any, Optional
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Dict, Any, Optional, Type
 from enum import Enum
+
+class UpdateUserEmail(BaseModel):
+    """Parameters of the update_user_email tool."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    user_id: int
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+$")
+
+# One parameter schema per tool; a call to a tool without one is invalid
+PARAMETER_SCHEMAS: Dict[str, Type[BaseModel]] = {
+    "update_user_email": UpdateUserEmail
+}
 
 class ToolCall(BaseModel):
     """A proposed action awaiting approval."""
@@ -11,6 +22,15 @@ class ToolCall(BaseModel):
     reasoning: str = Field(description="Why this action was proposed")
     impact_summary: str = Field(description="Human-readable consequence")
     reversible: bool = Field(default=False, description="Can this be undone?")
+
+    @model_validator(mode="after")
+    def check_parameters(self) -> "ToolCall":
+        """Check the parameters against the schema of the named tool."""
+        schema = PARAMETER_SCHEMAS.get(self.tool_name)
+        if schema is None:
+            raise ValueError(f"No parameter schema for tool '{self.tool_name}'")
+        schema.model_validate(self.parameters)
+        return self
 
 class ApprovalDecision(str, Enum):
     """Human decision on the proposed action."""

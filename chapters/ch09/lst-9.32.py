@@ -1,7 +1,7 @@
 # --8<-- [start:lst-9.32]
 # path/to/semantic_lru.py
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import Any, List, Optional
 from datetime import datetime
 from openai import AsyncOpenAI, OpenAI
 import numpy as np
@@ -10,7 +10,7 @@ from collections import defaultdict
 client = OpenAI()
 
 class Message(BaseModel):
-    """Minimal message shape used by the pruner (full model in lst-9.34)."""
+    """Minimal message shape used by the pruner (full model in lst-9.31)."""
     content: str
     embedding: List[float] = Field(default_factory=list)
     embedding_model: str = ""
@@ -23,7 +23,8 @@ class Message(BaseModel):
 class ConversationThread(BaseModel):
     """A semantically coherent group of messages."""
     thread_id: str
-    messages: List[Message]
+    # Any: Pydantic refuses lst-9.31's Message where this file's Message is named
+    messages: List[Any]
     avg_relevance_score: float = 0.0
     token_count: int = 0
 
@@ -34,10 +35,10 @@ class SemanticLRU:
     Uses CACHED embeddings and vectorized operations.
     """
     
-    def __init__(self, threshold: float = 0.3, min_thread_size: int = 2):
+    def __init__(self, threshold: float = 0.3, min_thread_size: int = 1):
         self.client = AsyncOpenAI()
         self.threshold = threshold
-        self.min_thread_size = min_thread_size
+        self.min_thread_size = min_thread_size  # Smaller threads are always evicted
     
     def _vectorized_similarity(
         self, 
@@ -85,7 +86,8 @@ class SemanticLRU:
         threads_by_id = defaultdict(list)
         untagged = []
         
-        for msg in history:
+        # Oldest first: lst-9.31 returns the newest first
+        for msg in sorted(history, key=lambda m: m.created_at):
             if msg.thread_id:
                 threads_by_id[msg.thread_id].append(msg)
             else:

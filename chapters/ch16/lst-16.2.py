@@ -110,7 +110,10 @@ class DriftMeasurement(BaseModel):
     """A single KL divergence measurement from the evaluation sidecar."""
 
     training_step: int
-    kl_divergence: float = Field(ge=0.0, description="D_KL(P_base ‖ P_tuned) on shared support.")
+    kl_divergence: float | None = Field(
+        ge=0.0,
+        description="D_KL(P_base ‖ P_tuned) on shared support. None: not measured.",
+    )
     severity: DriftSeverity
     support_size_actual: int = Field(description="Actual |V^K_base| used (may be < top_k if vocab smaller).")
     evaluation_latency_ms: float
@@ -282,7 +285,10 @@ class KL_DivergenceMonitor:
                 logger.warning("Skipping reference text during support construction.")
 
         if not all_logits:
-            raise RuntimeError("No base model logits available to construct shared support.")
+            # Every text failed: a missed measurement, which measure() returns and the
+            # breaker counts. No text at all is the caller's mistake.
+            error = InferenceTransientError if reference_texts else RuntimeError
+            raise error("No base model logits available to construct shared support.")
 
         # Average log-probabilities across reference corpus
         stacked = torch.stack(all_logits, dim=0)          # [N_ref, vocab_size]
@@ -315,12 +321,14 @@ class KL_DivergenceMonitor:
             Therefore D_KL is finite and well-defined for all inputs.
         """
         t_start = time.monotonic()
+        if not reference_texts:  # the caller's mistake: 0.0 would say "no drift"
+            raise RuntimeError("No reference texts: nothing to measure.")
 
         # Check circuit breaker
         if self._is_circuit_open():
             return DriftMeasurement(
                 training_step=training_step,
-                kl_divergence=float("nan"),
+                kl_divergence=None,
                 severity=DriftSeverity.NOMINAL,  # Assume nominal when blind
                 support_size_actual=0,
                 evaluation_latency_ms=0.0,
@@ -365,7 +373,8 @@ class KL_DivergenceMonitor:
                 kl_accumulator += kl
                 n_evaluated += 1
 
-            mean_kl = kl_accumulator / max(n_evaluated, 1)
+            # Equal models can sum to a tiny negative value (float rounding).
+            mean_kl = max(kl_accumulator / max(n_evaluated, 1), 0.0)
             latency_ms = (time.monotonic() - t_start) * 1000.0
 
             self._record_success()
@@ -400,7 +409,7 @@ class KL_DivergenceMonitor:
             )
             return DriftMeasurement(
                 training_step=training_step,
-                kl_divergence=float("nan"),
+                kl_divergence=None,
                 severity=DriftSeverity.NOMINAL,
                 support_size_actual=0,
                 evaluation_latency_ms=(time.monotonic() - t_start) * 1000.0,

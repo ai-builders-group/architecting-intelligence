@@ -19,7 +19,7 @@ def assert_semantic_match(
     threshold: float = 0.85,
 ) -> None:
     similarity = semantic_similarity(actual, expected)
-    if similarity < threshold:
+    if not similarity >= threshold:  # NaN fails closed
         raise AssertionError(
             f"Semantic similarity too low: {similarity:.3f} < {threshold:.3f}")
 # --8<-- [end:lst-1.5]

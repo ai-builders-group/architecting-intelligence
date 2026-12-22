@@ -1,6 +1,6 @@
 # Agent requirements document template (lst-2.18)
 
-Outlines an agent requirements document covering identity, goals, budgets, execution paths, escalation, and an input schema.
+Outlines an agent requirements document in five planes, from identity, goals, and execution paths to schemas, guardrails, a failure mode matrix, exit criteria, and operational metadata.
 
 - **Chapter:** 02
 - **Class:** Sketch

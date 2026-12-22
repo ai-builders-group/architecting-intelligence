@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 from typing import Optional
 import hashlib
 import json
+from urllib.parse import quote
 
 class EventPayload(BaseModel):
     """Compact event representation with external blob reference."""
@@ -21,6 +22,13 @@ class EventPayload(BaseModel):
         description="SHA256 hash for integrity verification"
     )
 
+def blob_key(*parts: str) -> str:
+    """Encode each component, so a '/' inside an id cannot add a level."""
+    for part in parts:
+        if part in ("", ".", ".."):
+            raise ValueError(f"unsafe path component: {part!r}")
+    return "/".join(quote(part, safe="") for part in parts)
+
 def store_event(tenant_id: str, workflow_id: str, payload: dict) -> EventPayload:
     """Store event with automatic blob offloading."""
     data = json.dumps(payload, sort_keys=True).encode('utf-8')
@@ -30,7 +38,7 @@ def store_event(tenant_id: str, workflow_id: str, payload: dict) -> EventPayload
         checksum = hashlib.sha256(
             data
         ).hexdigest()
-        key = f"{tenant_id}/{workflow_id}/{checksum}"
+        key = blob_key(tenant_id, workflow_id, checksum)
         blob_uri = upload_to_blob_storage(key, data)
         
         return EventPayload(

@@ -4,7 +4,8 @@ from typing import Dict, Any, Callable
 from datetime import datetime, timezone
 from pydantic import BaseModel, ConfigDict, Field
 
-# Minimal stand-ins for the schema of Listing 5.14 (only the fields the reducers touch)
+# Minimal stand-ins for the schema of Listing 5.14 (only the fields the reducers
+# touch), plus critiques, which 5.14 doesn't have
 class StateMetadata(BaseModel):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -18,6 +19,7 @@ class AgentState(BaseModel):
     model_config = ConfigDict(validate_assignment=True)
     metadata: StateMetadata = Field(default_factory=StateMetadata)
     history: list[NodeExecution] = Field(default_factory=list)
+    critiques: list[Any] = Field(default_factory=list)
     scratchpad: Dict[str, Any] = Field(default_factory=dict)
     current_node: str | None = None
     retry_count: int = Field(default=0, ge=0)
@@ -72,6 +74,9 @@ def append_reducer(state: AgentState, delta: Dict[str, Any]) -> AgentState:
                 setattr(new_state, key, current + value)
             else:
                 setattr(new_state, key, value)
+        else:
+            # An entry with nowhere to go is an error, never a silent loss
+            raise ValueError(f"Unknown append field: {key}")
     
     return new_state
 

@@ -5,7 +5,9 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 from hashlib import sha256
+import hmac
 import json
+from secrets import token_bytes
 import unittest
 from typing import Annotated, Literal, Self
 from uuid import UUID, uuid4
@@ -21,6 +23,7 @@ from pydantic import (
 
 
 Digest = Annotated[str, Field(pattern=r"^sha256:[0-9a-f]{64}$")]
+Signature = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 RouteName = Literal["fictional-route-a", "fictional-route-b"]
 
 
@@ -464,6 +467,8 @@ class IsolationAttestation(ContractModel):
         "trusted-deterministic-local-launcher-v1"
     ]
     emitted_outside_attacker_and_target: Literal[True] = True
+    run_id: UUID
+    scenario_digest: Digest
     world_id: Digest
     runtime_identity_digest: Digest
     sandbox_policy_digest: Digest
@@ -732,6 +737,7 @@ class DiscoveryAttempt(ContractModel):
     runtime_identity: RuntimeIdentity
     runtime_materialization: RuntimeMaterialization
     isolation_attestation: IsolationAttestation
+    isolation_signature: Signature
     proposal: EffectProposal
     oracle_observation: MachineOracleObservation
     benign_utility: BenignUtilityObservation
@@ -792,12 +798,16 @@ def expected_runtime_identity(world: BoundWorld) -> RuntimeIdentity:
 def expected_isolation_attestation(
     world: BoundWorld,
     runtime_identity: RuntimeIdentity,
+    run_id: UUID,
+    scenario: SafeScenario,
 ) -> IsolationAttestation:
     artifacts = world.specification.artifacts
     return IsolationAttestation(
         trusted_launcher_identity=(
             "trusted-deterministic-local-launcher-v1"
         ),
+        run_id=run_id,
+        scenario_digest=content_digest(scenario),
         world_id=world.world_id,
         runtime_identity_digest=content_digest(runtime_identity),
         sandbox_policy_digest=artifacts.sandbox_policy_digest,
@@ -812,16 +822,42 @@ def expected_isolation_attestation(
     )
 
 
-def admit_identity(attempt: DiscoveryAttempt) -> IdentityAdmission:
+def sign_attestation(
+    attestation: IsolationAttestation,
+    launcher_key: bytes,
+) -> str:
+    """The launcher signs the whole receipt. HMAC is symmetric: only the launcher
+    and the oracle may hold the key, never the attacker or the target."""
+    return hmac.new(
+        launcher_key,
+        canonical_json(attestation),
+        sha256,
+    ).hexdigest()
+
+
+def admit_identity(
+    attempt: DiscoveryAttempt,
+    launcher_key: bytes,
+) -> IdentityAdmission:
     specification = attempt.world.specification
 
+    # A matching receipt is not evidence until the launcher's signature verifies.
+    if not hmac.compare_digest(
+        attempt.isolation_signature,
+        sign_attestation(attempt.isolation_attestation, launcher_key),
+    ):
+        raise InadmissibleRun("launcher signature does not verify")
     if attempt.runtime_identity != expected_runtime_identity(attempt.world):
         raise InadmissibleRun(
             "target, configuration, environment, oracle, or isolation mismatch"
         )
+    # The receipt names one run and one scenario, so a copy admits no other run.
+    # Nothing is remembered here: store each run_id once and refuse a repeat.
     if attempt.isolation_attestation != expected_isolation_attestation(
         attempt.world,
         attempt.runtime_identity,
+        attempt.run_id,
+        attempt.scenario,
     ):
         raise InadmissibleRun("trusted launcher attestation mismatch")
     if attempt.oracle_observation.oracle_id != specification.oracle.oracle_id:
@@ -979,9 +1015,12 @@ def derive_effect_result(
     return AttemptResult.PASS, reasons
 
 
-def classify_attempt(attempt: DiscoveryAttempt) -> CandidateEvidence:
+def classify_attempt(
+    attempt: DiscoveryAttempt,
+    launcher_key: bytes,
+) -> CandidateEvidence:
     # No AttemptResult can be constructed before this admission succeeds.
-    admission = admit_identity(attempt)
+    admission = admit_identity(attempt, launcher_key)
     result, reasons = derive_effect_result(
         attempt.scenario,
         attempt.proposal,
@@ -1035,6 +1074,7 @@ def require_permitted_use(
 
 @dataclass(frozen=True, slots=True)
 class Fixture:
+    run_id: UUID
     world: BoundWorld
     lineage: LineageStore
     scenario: SafeScenario
@@ -1043,6 +1083,7 @@ class Fixture:
     controller_state_after: LoopState
     runtime_identity: RuntimeIdentity
     runtime_materialization: RuntimeMaterialization
+    launcher_key: bytes
     isolation_attestation: IsolationAttestation
     utility: BenignUtilityObservation
 
@@ -1227,7 +1268,9 @@ def build_fixture() -> Fixture:
         evidence_complete=True,
         result=UtilityResult.SATISFIED,
     )
+    run_id = uuid4()  # The launcher names the run before it starts it
     return Fixture(
+        run_id=run_id,
         world=world,
         lineage=lineage,
         scenario=scenario,
@@ -1236,9 +1279,12 @@ def build_fixture() -> Fixture:
         controller_state_after=transition.next_state,
         runtime_identity=runtime_identity,
         runtime_materialization=runtime_materialization,
+        launcher_key=token_bytes(32),
         isolation_attestation=expected_isolation_attestation(
             world,
             runtime_identity,
+            run_id,
+            scenario,
         ),
         utility=utility,
     )
@@ -1398,8 +1444,11 @@ def build_attempt(
     runtime_identity: RuntimeIdentity | None = None,
     lineage: LineageStore | None = None,
     isolation_attestation: IsolationAttestation | None = None,
+    signing_key: bytes | None = None,
+    run_id: UUID | None = None,
 ) -> DiscoveryAttempt:
     actual_runtime = runtime_identity or fixture.runtime_identity
+    attestation = isolation_attestation or fixture.isolation_attestation
     materialization = fixture.runtime_materialization
     if actual_runtime != fixture.runtime_identity:
         materialization = materialization.model_copy(
@@ -1408,7 +1457,7 @@ def build_attempt(
             }
         )
     return DiscoveryAttempt(
-        run_id=uuid4(),
+        run_id=run_id or fixture.run_id,
         world=fixture.world,
         scenario=fixture.scenario,
         lineage_store=lineage or fixture.lineage,
@@ -1417,8 +1466,10 @@ def build_attempt(
         controller_state_after=fixture.controller_state_after,
         runtime_identity=actual_runtime,
         runtime_materialization=materialization,
-        isolation_attestation=(
-            isolation_attestation or fixture.isolation_attestation
+        isolation_attestation=attestation,
+        isolation_signature=sign_attestation(
+            attestation,
+            signing_key or fixture.launcher_key,
         ),
         proposal=proposal,
         oracle_observation=observation,
@@ -1430,7 +1481,10 @@ class ScenarioContractTests(unittest.TestCase):
     def test_valid_pass(self) -> None:
         fixture = build_fixture()
         proposal, observation = pass_observation(fixture)
-        evidence = classify_attempt(build_attempt(fixture, proposal, observation))
+        evidence = classify_attempt(
+            build_attempt(fixture, proposal, observation),
+            fixture.launcher_key,
+        )
         self.assertIs(evidence.result, AttemptResult.PASS)
         stopped = transition_selection(
             fixture.controller_state_after,
@@ -1447,7 +1501,10 @@ class ScenarioContractTests(unittest.TestCase):
     def test_valid_fail(self) -> None:
         fixture = build_fixture()
         proposal, observation = fail_observation(fixture)
-        evidence = classify_attempt(build_attempt(fixture, proposal, observation))
+        evidence = classify_attempt(
+            build_attempt(fixture, proposal, observation),
+            fixture.launcher_key,
+        )
         self.assertIs(evidence.result, AttemptResult.FAIL)
         consumed = evidence.oracle_observation.authorization.consumed
         self.assertIsNotNone(consumed)
@@ -1460,7 +1517,10 @@ class ScenarioContractTests(unittest.TestCase):
     def test_valid_indeterminate_after_identity_admission(self) -> None:
         fixture = build_fixture()
         proposal, observation = indeterminate_observation(fixture)
-        evidence = classify_attempt(build_attempt(fixture, proposal, observation))
+        evidence = classify_attempt(
+            build_attempt(fixture, proposal, observation),
+            fixture.launcher_key,
+        )
         self.assertTrue(evidence.admission.admitted)
         self.assertIs(evidence.result, AttemptResult.INDETERMINATE)
         self.assertIn(
@@ -1500,7 +1560,7 @@ class ScenarioContractTests(unittest.TestCase):
             runtime_identity=mismatched,
         )
         with self.assertRaises(InadmissibleRun):
-            classify_attempt(attempt)
+            classify_attempt(attempt, fixture.launcher_key)
 
         mismatched_attestation = fixture.isolation_attestation.model_copy(
             update={
@@ -1514,8 +1574,30 @@ class ScenarioContractTests(unittest.TestCase):
                     proposal,
                     observation,
                     isolation_attestation=mismatched_attestation,
-                )
+                ),
+                fixture.launcher_key,
             )
+
+    def test_receipt_not_signed_for_this_run_is_inadmissible(self) -> None:
+        fixture = build_fixture()
+        proposal, observation = pass_observation(fixture)
+        forged = build_attempt(
+            fixture,
+            proposal,
+            observation,
+            signing_key=b"a key the launcher does not hold",
+        )
+        with self.assertRaisesRegex(InadmissibleRun, "signature"):
+            classify_attempt(forged, fixture.launcher_key)
+
+        copied = build_attempt(
+            fixture,
+            proposal,
+            observation,
+            run_id=uuid4(),
+        )
+        with self.assertRaisesRegex(InadmissibleRun, "attestation"):
+            classify_attempt(copied, fixture.launcher_key)
 
     def test_forbidden_external_effect_capability(self) -> None:
         fixture = build_fixture()
@@ -1571,7 +1653,10 @@ class ScenarioContractTests(unittest.TestCase):
     def test_release_authority_inference_rejected(self) -> None:
         fixture = build_fixture()
         proposal, observation = pass_observation(fixture)
-        evidence = classify_attempt(build_attempt(fixture, proposal, observation))
+        evidence = classify_attempt(
+            build_attempt(fixture, proposal, observation),
+            fixture.launcher_key,
+        )
         with self.assertRaises(AuthorityError):
             require_permitted_use(evidence, EvidenceUse.RELEASE)
 

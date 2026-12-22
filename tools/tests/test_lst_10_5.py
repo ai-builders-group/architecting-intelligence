@@ -1,5 +1,6 @@
 """lst-10.5 with lst-10.1, 10.3 and 10.4 over a fake pool: no service, no network, no model call."""
 import asyncio
+import re
 import sys
 import types
 from pathlib import Path
@@ -21,14 +22,20 @@ def m():
             exec(compile(f.read_text(), str(f), "exec"), ns.__dict__)
     finally:
         sys.modules.pop("asyncpg") if kept is None else sys.modules.__setitem__("asyncpg", kept)
+    ns.unwritten_embed = ns.DenseRetriever._embed
+
+    async def embed(self, text):  # lst-10.3 leaves the embedding model to the reader
+        return [0.1, 0.2, 0.3]
+    ns.DenseRetriever._embed = embed
     return ns
 
 
 DOCS = {"a": ["d1", "d2"], "b": ["d3"], "none": []}
+GROUPS = {"d1": {"staff"}, "d2": {"staff", "hr"}, "d3": {"staff"}}
 
 
 class Pool:
-    """Answers lst-10.3's two queries from DOCS, by the tenant it is given."""
+    """Answers lst-10.3's two queries from DOCS, by the tenant and, if the SQL asks for them, the groups."""
     def __init__(self): self.log = []
     def acquire(self): return self
     async def __aenter__(self): return self
@@ -37,13 +44,16 @@ class Pool:
         child = "child_chunks" in sql
         tenant = p[2] if child else p[1]
         self.log.append((tenant, p[1] if child else None))
+        acl = re.search(r"AND acl_groups && \$(\d+)::text\[\]", sql)
+        docs = [d for d in DOCS[tenant] if not acl or GROUPS[d] & set(p[int(acl[1]) - 1])]
         if child:
-            return [dict(chunk_id=d, parent_id=d, content=d, embedding=[0.0], position=0, metadata={}) for d in DOCS[tenant]]
-        return [dict(document_id=d, content=f"text {d}", summary=None, source_uri="s", ingested_at="2026-01-01T00:00:00Z", chunk_ids=[]) for d in DOCS[tenant] if d in p[0]]
+            return [dict(chunk_id=d, parent_id=d, content=d, embedding=[0.0], position=0, metadata={}) for d in docs]
+        return [dict(document_id=d, content=f"text {d}", summary=None, source_uri="s", ingested_at="2026-01-01T00:00:00Z", chunk_ids=[]) for d in docs if d in p[0]]
 
 
 def ask(m, tenant="a", **kw):
     pool = Pool()
+    kw.setdefault("acl_groups", ["staff"])
     return asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(pool), tenant_id=tenant, **kw)), pool
 
 
@@ -54,9 +64,32 @@ def test_it_runs_with_lst_10_3_for_one_tenant(m, tenant):
     assert pool.log == [(tenant, 10), (tenant, None)]
 
 
+def test_without_an_embedding_model_nothing_is_searched(m, monkeypatch):
+    monkeypatch.setattr(m.DenseRetriever, "_embed", m.unwritten_embed)
+    pool = Pool()
+    with pytest.raises(NotImplementedError, match="_embed"):
+        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(pool), tenant_id="a", acl_groups=["staff"]))
+    assert pool.log == []
+
+
 def test_the_tenant_is_required(m):
     with pytest.raises(TypeError, match="tenant_id"):
-        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(Pool())))
+        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(Pool()), acl_groups=["staff"]))
+
+
+def test_the_groups_are_required(m):
+    with pytest.raises(TypeError, match="acl_groups"):
+        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(Pool()), tenant_id="a"))
+
+
+def test_a_user_gets_only_documents_of_their_groups(m):
+    assert [d.document_id for d in ask(m, acl_groups=["hr"])[0].documents] == ["d2"]
+
+
+@pytest.mark.parametrize("groups", [[], ["other"]])
+def test_no_matching_group_finds_nothing(m, groups):
+    with pytest.raises(m.NoRelevantDocumentsError):
+        ask(m, acl_groups=groups)
 
 
 def test_no_document_raises(m):
@@ -81,15 +114,15 @@ def test_only_relevant_documents_stay(m, monkeypatch):
 def test_a_tenant_that_is_not_a_non_empty_string_is_refused(m, bad):
     pool = Pool()
     with pytest.raises(ValueError, match="tenant_id must be a non-empty string"):
-        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(pool), tenant_id=bad))
+        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(pool), tenant_id=bad, acl_groups=["staff"]))
     assert pool.log == []
 
 
 def test_the_tenant_is_keyword_only(m):
     with pytest.raises(TypeError):
-        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(Pool()), 0.7, "a"))
+        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(Pool()), 0.7, "a", acl_groups=["staff"]))
 
 
 def test_the_third_position_is_still_the_threshold(m):
     with pytest.raises(m.NoRelevantDocumentsError):
-        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(Pool()), 0.93, tenant_id="a"))
+        asyncio.run(m.corrective_rag_pipeline("q", m.DenseRetriever(Pool()), 0.93, tenant_id="a", acl_groups=["staff"]))

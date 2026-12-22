@@ -12,7 +12,7 @@ class CalibratedRelevance(BaseModel):
     """
     raw_similarity: float = Field(ge=-1.0, le=1.0)
     calibrated_probability: float = Field(ge=0.0, le=1.0)
-    calibration_method: Literal["platt", "isotonic"]
+    calibration_method: Literal["platt", "isotonic", "uncalibrated"]
 
 class RelevanceCalibrator:
     """
@@ -37,7 +37,7 @@ class RelevanceCalibrator:
             relevance_labels: Binary labels (1=relevant, 0=not relevant)
         """
         if self.method == "platt":
-            # Platt form: one calibrator for the chapter, see lst-9.33
+            # Platt form on a transformed score; lst-9.33 fits raw similarity
             # Transform similarities to "logits" (unbounded scale)
             # Using arctan to map [-1, 1] -> [-π/2, π/2]
             logits = np.arctan(raw_similarities) * 2  # Scale to ~[-π, π]
@@ -55,7 +55,9 @@ class RelevanceCalibrator:
     def calibrate(self, raw_similarity: float) -> CalibratedRelevance:
         """
         Transform raw cosine similarity into calibrated probability.
+        Before train(), the record's method is "uncalibrated".
         """
+        method = self.method if self.is_trained else "uncalibrated"
         if not self.is_trained:
             # Fallback: sigmoid transformation (uncalibrated)
             calibrated = 1 / (1 + np.exp(-5 * raw_similarity))
@@ -69,11 +71,12 @@ class RelevanceCalibrator:
         return CalibratedRelevance(
             raw_similarity=raw_similarity,
             calibrated_probability=float(calibrated),
-            calibration_method=self.method
+            calibration_method=method
         )
     
     def calibrate_batch(self, raw_similarities: np.ndarray) -> list[CalibratedRelevance]:
         """Batch calibration for efficiency."""
+        method = self.method if self.is_trained else "uncalibrated"
         if not self.is_trained:
             calibrated = 1 / (1 + np.exp(-5 * raw_similarities))
         else:
@@ -87,7 +90,7 @@ class RelevanceCalibrator:
             CalibratedRelevance(
                 raw_similarity=float(raw_sim),
                 calibrated_probability=float(cal_prob),
-                calibration_method=self.method
+                calibration_method=method
             )
             for raw_sim, cal_prob in zip(raw_similarities, calibrated)
         ]

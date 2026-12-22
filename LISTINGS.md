@@ -12,6 +12,8 @@
 | 01 | [lst-1.14](lst/lst-1.14.md) | Session-bound tool allowlist sketch | [chapters/ch01/lst-1.14.py](chapters/ch01/lst-1.14.py) |
 | 02 | [lst-2.5](lst/lst-2.5.md) | Agent contract interface | [chapters/ch02/lst-2.5.py](chapters/ch02/lst-2.5.py) |
 | 02 | [lst-2.10](lst/lst-2.10.md) | Refund agent contract sketch | [chapters/ch02/lst-2.10.txt](chapters/ch02/lst-2.10.txt) |
+| 02 | [lst-2.12](lst/lst-2.12.md) | Refund output contract with a cap | [chapters/ch02/lst-2.12.py](chapters/ch02/lst-2.12.py) |
+| 02 | [lst-2.13](lst/lst-2.13.md) | SQL and refund output guardrails | [chapters/ch02/lst-2.13.py](chapters/ch02/lst-2.13.py) |
 | 02 | [lst-2.18](lst/lst-2.18.md) | Agent requirements document template | [chapters/ch02/lst-2.18.txt](chapters/ch02/lst-2.18.txt) |
 | 02 | [lst-2.19](lst/lst-2.19.md) | Agent requirements compliance workflow | [chapters/ch02/lst-2.19.txt](chapters/ch02/lst-2.19.txt) |
 | 03 | [lst-3.13](lst/lst-3.13.md) | Reasoning budgets and trace schemas | [chapters/ch03/lst-3.13.py](chapters/ch03/lst-3.13.py) |

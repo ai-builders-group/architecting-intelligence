@@ -8,16 +8,20 @@ import secrets
 import asyncio
 from datetime import datetime, UTC, timedelta
 from enum import Enum
+from fractions import Fraction
 from typing import Literal, Annotated
 from uuid import uuid4
 
 import httpx
 from pydantic import (
+    AwareDatetime,
     BaseModel,
+    ConfigDict,
     Field,
     model_validator,
     computed_field,
     field_validator,
+    NonNegativeInt,
     PositiveFloat,
     PositiveInt,
 )
@@ -162,12 +166,15 @@ class LoRAConfig(BaseModel):
 
     rank: int = Field(
         default=16,
+        strict=True,  # an int only: True or "16" is refused
         ge=1,
         le=256,
         description="Rank r of the low-rank decomposition. Higher rank = more expressivity = more risk of forgetting."
     )
     alpha: float = Field(
         default=32.0,
+        strict=True,  # a number, never a bool
+        allow_inf_nan=False,
         gt=0,
         description="LoRA scaling factor α. Effective LR scale = α/r."
     )
@@ -276,7 +283,7 @@ class TrainingJob(BaseModel):
     completed_at: datetime | None = Field(default=None)
     adapter_artifact_uri: str | None = Field(
         default=None,
-        description="URI to the saved LoRA adapter weights (s3://...adapter.bin). Populated only on COMPLETED status."
+        description="URI to the saved LoRA adapter weights (s3://...adapter.safetensors). Populated only on COMPLETED status."
     )
     adapter_sha256: str | None = Field(
         default=None,
@@ -354,7 +361,7 @@ class KLDivergenceGate(BaseModel):
     Measures behavioral drift between candidate and base model.
 
     Implements the KL divergence gate:
-        D_KL(P_new || P_base) = Σ_x P_new(x) log(P_new(x) / P_base(x))
+        D_KL(P_base || P_new) = Σ_x P_base(x) log(P_base(x) / P_new(x))
 
     Approximated via top-k logit distributions (k=100) across a probe dataset.
     High D_KL → candidate has undergone a behavioral phase transition.
@@ -525,10 +532,16 @@ class TrafficPolicy(BaseModel):
     that must be satisfied at each phase boundary.
     """
 
+    # Also reads the plain dataclass policies of Listing 16.10.
+    model_config = ConfigDict(from_attributes=True)
+
     phase: RolloutPhase
     green_traffic_pct: float = Field(ge=0.0, le=100.0)
-    min_duration_minutes: PositiveInt = Field(
-        description="Minimum time in this phase before advancing, regardless of metrics."
+    min_duration_minutes: NonNegativeInt = Field(
+        description=(
+            "Minimum time in this phase before its gate is evaluated. "
+            "FULL may use 0: it completes once its samples suffice."
+        )
     )
     # Metric thresholds: rollback if green drops below these relative to blue
     max_error_rate_delta_pct: float = Field(
@@ -604,6 +617,14 @@ class ModelDeployment(BaseModel):
     # distributed deployment controllers.
     version: int = Field(default=0)
 
+    @model_validator(mode="after")
+    def rollout_ends_at_full(self) -> ModelDeployment:
+        # Promotion happens only after a FULL gate passes.
+        phases = [p.phase for p in self.traffic_policy]
+        if not phases or phases[-1] != RolloutPhase.FULL:
+            raise ValueError("traffic_policy must end with the FULL phase")
+        return self
+
     @computed_field
     @property
     def is_active(self) -> bool:
@@ -628,8 +649,14 @@ class MetricSnapshot(BaseModel):
     """Real-time metric sample from a model endpoint."""
 
     endpoint_id: str
-    sampled_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
-    request_count: PositiveInt
+    sampled_at: AwareDatetime  # reported by the endpoint, never filled in here
+    # An int: no bool, str or float. 0 until traffic arrives: the gate holds
+    request_count: NonNegativeInt = Field(strict=True)
+    error_count: NonNegativeInt | None = Field(
+        default=None,
+        strict=True,
+        description="Errors among request_count; without it no gate can pass."
+    )
     error_rate_pct: float = Field(ge=0.0, le=100.0)
     latency_p50_ms: float
     latency_p95_ms: float
@@ -639,6 +666,19 @@ class MetricSnapshot(BaseModel):
         le=1.0,
         description="Composite quality signal from downstream task metrics."
     )
+
+    @model_validator(mode="after")
+    def errors_within_requests(self) -> MetricSnapshot:
+        if self.error_count is not None and self.error_count > self.request_count:
+            raise ValueError("error_count cannot exceed request_count")
+        return self
+
+
+def _error_fraction(snapshot: MetricSnapshot) -> Fraction | None:
+    """The error rate as an exact fraction of counts; None without a count."""
+    if snapshot.error_count is None or snapshot.request_count == 0:
+        return None  # a rounded percentage is not evidence for a gate
+    return Fraction(snapshot.error_count, snapshot.request_count)
 
 
 # ---------------------------------------------------------------------------
@@ -651,7 +691,7 @@ class PhaseAdvanceDecision(BaseModel):
 
     from_phase: RolloutPhase
     to_phase: RolloutPhase | None
-    decision: Literal["advance", "hold", "rollback"]
+    decision: Literal["advance", "hold", "rollback", "complete"]
     reason: str
     blue_metrics: MetricSnapshot
     green_metrics: MetricSnapshot
@@ -678,7 +718,8 @@ def _evaluate_phase_gate(
     """
     Evaluate whether the current traffic phase meets its metric gate.
 
-    Returns an advance, hold, or rollback decision with a structured reason.
+    Returns advance, hold, rollback, or complete (FULL passed: terminal success).
+    hold means only that the sample count is too low.
     Rollback is triggered when green metrics fall outside the policy bounds.
     Statistical validity check: skip evaluation if sample count is too low.
     """
@@ -703,9 +744,20 @@ def _evaluate_phase_gate(
             green_metrics=green,
         )
 
-    # Gate 1: Error rate
-    error_delta = green.error_rate_pct - blue.error_rate_pct
-    if error_delta > policy.max_error_rate_delta_pct:
+    # Gate 1: Error rate, compared from counts (exact, so the limit itself passes)
+    green_errors, blue_errors = _error_fraction(green), _error_fraction(blue)
+    if green_errors is None or blue_errors is None:
+        return PhaseAdvanceDecision(
+            from_phase=policy.phase,
+            to_phase=None,
+            decision="rollback",  # fail closed: no exact count, no pass
+            reason="Missing error counts: an arm lacks error_count or requests.",
+            blue_metrics=blue,
+            green_metrics=green,
+        )
+    error_delta_pp = (green_errors - blue_errors) * 100
+    error_delta = float(error_delta_pp)
+    if error_delta_pp > Fraction(str(policy.max_error_rate_delta_pct)):
         return PhaseAdvanceDecision(
             from_phase=policy.phase,
             to_phase=None,
@@ -721,7 +773,7 @@ def _evaluate_phase_gate(
 
     # Gate 2: p95 latency
     latency_delta = green.latency_p95_ms - blue.latency_p95_ms
-    if latency_delta > policy.max_latency_p95_delta_ms:
+    if not latency_delta <= policy.max_latency_p95_delta_ms:  # a NaN latency fails too
         return PhaseAdvanceDecision(
             from_phase=policy.phase,
             to_phase=None,
@@ -755,7 +807,7 @@ def _evaluate_phase_gate(
     return PhaseAdvanceDecision(
         from_phase=policy.phase,
         to_phase=next_phase,
-        decision="advance" if next_phase is not None else "hold",
+        decision="advance" if next_phase is not None else "complete",
         reason=(
             f"All gates passed: Δerror={error_delta:.2f}pp, "
             f"Δp95={latency_delta:.1f}ms, "
@@ -791,15 +843,40 @@ async def deploy_model(
         db_client: Async database connection with connection pooling.
         poll_interval_seconds: Metric evaluation frequency.
 
+    At FULL no blue arm is left, so the gate compares green with the blue
+    snapshot pinned at the HALF gate that advanced. A missing, foreign or
+    out-of-window baseline is refused before the 100% split is set.
+
     Returns:
         Final ModelDeployment state (either FULL or ROLLED_BACK).
     """
     phase_index = 0
     phase_start_time = datetime.now(UTC)
+    pinned_blue: MetricSnapshot | None = None  # blue at the HALF gate that passed
+    half_window_start: datetime | None = None
 
     async with httpx.AsyncClient() as http_client:
         while phase_index < len(deployment.traffic_policy):
             policy = deployment.traffic_policy[phase_index]
+
+            if policy.phase == RolloutPhase.FULL:
+                problem = _baseline_problem(
+                    deployment, pinned_blue, half_window_start
+                )
+                if problem is not None:
+                    return await _execute_rollback(
+                        deployment=deployment,
+                        rollback_event=RollbackEvent(
+                            deployment_id=deployment.deployment_id,
+                            trigger_metric="blue_baseline",
+                            metric_value_green=0.0,
+                            metric_value_blue=0.0,
+                            threshold=0.0,
+                            traffic_pct_at_rollback=deployment.green_traffic_pct,
+                        ),
+                        db_client=db_client,
+                        reason=problem,
+                    )
 
             # Set traffic split for this phase
             deployment = deployment.model_copy(
@@ -823,14 +900,20 @@ async def deploy_model(
             if elapsed < policy.min_duration_minutes:
                 continue  # Hold: insufficient time in phase
 
-            # Fetch metrics from both endpoints concurrently
+            # Fetch metrics; at FULL only green is live: blue is pinned
             try:
-                blue_metrics, green_metrics = await asyncio.gather(
-                    _fetch_metrics(deployment.blue_endpoint, http_client),
-                    _fetch_metrics(deployment.green_endpoint, http_client),
-                )
-            except httpx.RequestError as exc:
-                # Network error fetching green metrics → conservative rollback
+                if policy.phase == RolloutPhase.FULL and pinned_blue is not None:
+                    blue_metrics = pinned_blue
+                    green_metrics = await _fetch_metrics(
+                        deployment.green_endpoint, http_client
+                    )
+                else:
+                    blue_metrics, green_metrics = await asyncio.gather(
+                        _fetch_metrics(deployment.blue_endpoint, http_client),
+                        _fetch_metrics(deployment.green_endpoint, http_client),
+                    )
+            except (httpx.HTTPError, httpx.InvalidURL, ValueError) as exc:
+                # Failed call, HTTP 4xx or 5xx, or unusable metrics (a bool count) → rollback
                 rollback_event = RollbackEvent(
                     deployment_id=deployment.deployment_id,
                     trigger_metric="endpoint_availability",
@@ -846,15 +929,39 @@ async def deploy_model(
                     reason=f"Metrics fetch failure: {exc}",
                 )
 
+            problem = _evidence_problem(
+                deployment, blue_metrics, green_metrics, phase_start_time,
+                fresh_blue=blue_metrics is not pinned_blue,
+            )
+            if problem is not None:  # stale or wrong-arm evidence never passes
+                return await _execute_rollback(
+                    deployment=deployment,
+                    rollback_event=RollbackEvent(
+                        deployment_id=deployment.deployment_id,
+                        trigger_metric="metric_evidence",
+                        metric_value_green=0.0,
+                        metric_value_blue=0.0,
+                        threshold=0.0,
+                        traffic_pct_at_rollback=deployment.green_traffic_pct,
+                    ),
+                    db_client=db_client,
+                    reason=problem,
+                )
+
             decision = _evaluate_phase_gate(policy, blue_metrics, green_metrics)
 
             if decision.decision == "rollback":
+                trigger = decision.reason.split(":")[0].lower().replace(" ", "_")
+                metric, threshold = {
+                    "latency_regression": ("latency_p95_ms", policy.max_latency_p95_delta_ms),
+                    "quality_regression": ("quality_score", policy.min_quality_score_delta),
+                }.get(trigger, ("error_rate_pct", policy.max_error_rate_delta_pct))
                 rollback_event = RollbackEvent(
                     deployment_id=deployment.deployment_id,
-                    trigger_metric=decision.reason.split(":")[0].lower().replace(" ", "_"),
-                    metric_value_green=green_metrics.error_rate_pct,
-                    metric_value_blue=blue_metrics.error_rate_pct,
-                    threshold=policy.max_error_rate_delta_pct,
+                    trigger_metric=trigger,
+                    metric_value_green=getattr(green_metrics, metric),
+                    metric_value_blue=getattr(blue_metrics, metric),
+                    threshold=threshold,
                     traffic_pct_at_rollback=deployment.green_traffic_pct,
                 )
                 return await _execute_rollback(
@@ -864,13 +971,19 @@ async def deploy_model(
                     reason=decision.reason,
                 )
 
+            if decision.decision == "complete":
+                break  # FULL passed: terminal success, written once below
+
             if decision.decision == "advance":
+                if policy.phase == RolloutPhase.HALF:
+                    pinned_blue = blue_metrics
+                    half_window_start = phase_start_time
                 phase_index += 1
                 phase_start_time = datetime.now(UTC)
 
             # decision == "hold": loop continues
 
-        # All phases passed → full promotion
+        # FULL passed → promotion, persisted once
         deployment = deployment.model_copy(
             update={
                 "status": DeploymentStatus.FULL,
@@ -882,6 +995,48 @@ async def deploy_model(
         )
         await _upsert_deployment_with_version_check(db_client, deployment)
         return deployment
+
+
+def _evidence_problem(
+    deployment: ModelDeployment,
+    blue: MetricSnapshot,
+    green: MetricSnapshot,
+    window_start: datetime,
+    *,
+    fresh_blue: bool,
+) -> str | None:
+    """Why a snapshot fetched for this phase cannot serve its gate, or None.
+
+    Each fresh arm must come from its own endpoint and be sampled inside the
+    current phase window. A pinned HALF blue is checked on its own window.
+    """
+    arms = [("green", green, deployment.green_endpoint)]
+    if fresh_blue:
+        arms.append(("blue", blue, deployment.blue_endpoint))
+    now = datetime.now(UTC)
+    for arm, snapshot, endpoint in arms:
+        if snapshot.endpoint_id != endpoint:
+            return f"The {arm} snapshot came from {snapshot.endpoint_id}."
+        if not window_start <= snapshot.sampled_at <= now:
+            return f"The {arm} snapshot was not sampled in this phase's window."
+    return None
+
+
+def _baseline_problem(
+    deployment: ModelDeployment,
+    blue: MetricSnapshot | None,
+    window_start: datetime | None,
+) -> str | None:
+    """Why the pinned HALF blue baseline cannot serve the FULL gate, or None."""
+    if blue is None or window_start is None:
+        return "No blue baseline was pinned from this rollout's HALF window."
+    if blue.error_count is None:
+        return "Pinned baseline has no error_count, so no exact comparison."
+    if blue.endpoint_id != deployment.blue_endpoint:
+        return f"Pinned baseline came from {blue.endpoint_id}, not this blue arm."
+    if not window_start <= blue.sampled_at <= datetime.now(UTC):
+        return "Pinned baseline was not sampled in this rollout's HALF window."
+    return None
 
 
 async def _execute_rollback(
@@ -940,7 +1095,7 @@ async def _upsert_deployment_with_version_check(
     Anti-pitfall: This is NOT a blind UPSERT. The WHERE clause on version
     prevents the lost-update anomaly in multi-region deployment controllers.
     """
-    # Implementation delegates to the injected db_client.
+    # Not implemented: run the query with your own database client.
     # The calling layer must configure PgBouncer connection pooling
     # to avoid TLS handshake latency on every checkpoint write (ADR-06-05).
     expected_version = deployment.version - 1  # Pre-increment version
@@ -957,7 +1112,8 @@ async def _upsert_deployment_with_version_check(
             AND deployment_id = :deployment_id
             AND version   = :expected_version
     """
-    # db_client.execute(query, {...})  # Injected by the orchestrator layer.
-    # Raise ConcurrentModificationError if rowcount == 0.
+    # Run it with db_client, and raise if no row changed: someone else wrote
+    # first. Until then, refuse: a rollback that isn't stored moves no traffic.
     _ = (db_client, query, expected_version)  # Suppress unused-variable warnings
+    raise NotImplementedError("Store the deployment state with your own database client")
 # --8<-- [end:lst-16.9]

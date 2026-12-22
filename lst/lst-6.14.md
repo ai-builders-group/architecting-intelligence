@@ -1,6 +1,6 @@
 # Saga orchestration with reverse compensation (lst-6.14)
 
-Executes saga activities sequentially, compensates completed and in-flight steps in reverse order after failure, and escalates compensation failures.
+Executes saga activities sequentially, compensates completed steps and a non-final in-flight step in reverse order, escalates an unresolved final step for reconciliation, and escalates compensation failures.
 
 - **Chapter:** 06
 - **Class:** Needs service temporal
