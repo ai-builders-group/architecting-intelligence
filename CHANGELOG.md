@@ -10,7 +10,7 @@
 
 **Approval before a costly undo (6.18).** A page that failed was never sent again, so a run could wait for ever without a person knowing. *Affected:* everyone who uses it. *Do:* look for runs that wait for an approval, and tell a person about each. Then copy it. Runs that already wait can't replay on the new code: let them finish on the old workers, or guard the change with `workflow.patched`.
 
-**Release gate (12.9).** After a quality regression the gate could only keep the current grant. *Affected:* anyone whose agent acts without a person's approval. *Do:* copy it and set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE` for those gates. List a person who may sign it. In `degraded_grant`, give the grant a later expiry, or the agent can't even read.
+**Release gate (12.9).** After a quality regression the gate could only keep the current grant. *Affected:* anyone whose agent acts without a person's approval. *Do:* copy it and set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE` for those gates. List a person who may sign it. Alert that person yourself, because the gate sends no page. In `degraded_grant`, give the grant a later expiry, or the agent can't even read.
 
 ## December 2026
 
