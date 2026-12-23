@@ -2,7 +2,7 @@
 
 Outlines a React interface showing proposed changes, evidence, risk, and approval or rejection buttons.
 
-- **Chapter:** 07
-- **Class:** Sketch
-- **Needs:** Python 3.12+
-- **File:** [chapters/ch07/lst-7.8.txt](../chapters/ch07/lst-7.8.txt)
+## Use it
+
+- **On its own:** A React component (TypeScript) to copy into your own interface, not Python.
+- **File:** [chapters/ch07/lst-7.8.txt](../chapters/ch07/lst-7.8.txt) (chapter 7)

@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from companion_tooling.inventory import Listing, class_words, load_inventory, local_path
+from companion_tooling.reader_pages import build_reader_pages, load_notes
 
 
 def load_tsv(path: Path, header: list[str], blank_ok: bool = False) -> dict[str, list[str]]:
@@ -27,6 +28,8 @@ def load_tsv(path: Path, header: list[str], blank_ok: bool = False) -> dict[str,
     return out
 
 
+NOTE_COLUMNS = ["id", "builds_on", "names", "you_add", "shows"]
+
 PIP_NAMES = {
     "PIL": "pillow",
     "faiss": "faiss-cpu",
@@ -34,6 +37,10 @@ PIP_NAMES = {
     "sentence_transformers": "sentence-transformers",
     "sklearn": "scikit-learn",
 }
+
+
+# Not packages: lst-12.10 imports lst-12.5 under this name.
+LOCAL_MODULES = {"__future__", "implementations"}
 
 
 SERVICE_WORDS = {
@@ -57,9 +64,10 @@ def run_command(row: Listing) -> str:
 
 
 def packages(path: Path) -> list[str]:
-    """Third-party pip packages a Python listing imports (absolute imports only)."""
-    if path.suffix != ".py":
-        return []
+    """Third-party pip packages a Python listing imports (absolute imports only).
+
+    Some Python listings are stored as .txt; a file that isn't Python has none.
+    """
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except SyntaxError:
@@ -70,7 +78,7 @@ def packages(path: Path) -> list[str]:
             names |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             names.add(node.module.split(".")[0])
-    third = {n for n in names if n not in sys.stdlib_module_names and n != "__future__"}
+    third = {n for n in names if n not in sys.stdlib_module_names and n not in LOCAL_MODULES}
     return sorted(PIP_NAMES.get(n, n) for n in third)
 
 
@@ -114,6 +122,8 @@ def generate(
     meta: Path | None = None,
     chapters: Path | None = None,
     issues: Path | None = None,
+    notes: Path | None = None,
+    warnings: Path | None = None,
 ) -> int:
     rows = load_inventory(inventory)
     info = load_tsv(meta, ["id", "title", "what"]) if meta else {}
@@ -164,9 +174,16 @@ def generate(
             )
             link = f"[{row.full_path}]({row.full_path})"
             table.append(f"| {row.chapter} | [{row.id}](lst/{row.id}.md) | {link} |")
+    if notes and warnings:
+        details = load_notes(load_tsv(notes, NOTE_COLUMNS, blank_ok=True))
+        texts = [(cells[0].split(","), cells[1])
+                 for cells in load_tsv(warnings, ["n", "ids", "note"]).values()]
+        outputs.update(build_reader_pages(rows, repo, info, details, texts, sets, packages))
+        table = []
     head, body = table[:4], table[4:]
     body.sort(key=lambda line: int(line.split("|")[1].split()[0]))
-    outputs["LISTINGS.md"] = "\n".join(head + body) + "\n"
+    if table:
+        outputs["LISTINGS.md"] = "\n".join(head + body) + "\n"
     # Resolve every output before writing, including existing symlink targets.
     paths = [(local_path(repo, name), text) for name, text in outputs.items()]
     for path, text in paths:
@@ -183,10 +200,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--meta", type=Path, help="TSV id, title, what: one row per listing")
     parser.add_argument("--chapters", type=Path, help="TSV chapter, title: public chapter titles")
     parser.add_argument("--issues", type=Path, help="TSV id, note: known issues shown on pages")
+    parser.add_argument("--notes", type=Path, help="TSV: what a listing builds on, needs and shows")
+    parser.add_argument("--warnings", type=Path, help="TSV n, ids, note: known problems for readers")
     args = parser.parse_args(argv)
     try:
         repo = args.repo or args.inventory.parent
-        count = generate(args.inventory, repo, args.meta, args.chapters, args.issues)
+        count = generate(
+            args.inventory, repo, args.meta, args.chapters, args.issues, args.notes, args.warnings
+        )
     except (ValueError, OSError, UnicodeError):
         print("generate: invalid inventory, unsafe path, or missing file")
         return 1

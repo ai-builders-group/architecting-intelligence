@@ -2,7 +2,10 @@
 
 Outlines approval checks that preserve state on rejection, verify proposal hashes, and require the store to compare the approved version and write atomically per step. Implement `execute_if_current` in the store and raise `StateConflict` on a mismatch. Earlier steps stand.
 
-- **Chapter:** 07
-- **Class:** Sketch
-- **Needs:** Python 3.12+
-- **File:** [chapters/ch07/lst-7.9.py](../chapters/ch07/lst-7.9.py)
+## Use it
+
+- **On its own:** No. It's a sketch to read: parts are missing. It takes names from [lst-7.6](lst-7.6.md).
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
+- **You add:** `generate_proposal`, `ask_human_sync`, `execute_if_current`, `audit_log`, `logger` and your own `AgentState`.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch07/lst-7.9.py](../chapters/ch07/lst-7.9.py) (chapter 7)

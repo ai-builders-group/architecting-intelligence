@@ -2,7 +2,7 @@
 
 Configures an agent card with an HTTP JSON interface, bearer authentication, JSON input and output, and a synthetic metrics summary skill.
 
-- **Chapter:** 18
-- **Class:** Sketch
-- **Needs:** Python 3.12+
-- **File:** [chapters/ch18/lst-18.2.txt](../chapters/ch18/lst-18.2.txt)
+## Use it
+
+- **On its own:** A configuration to read or copy, not a program.
+- **File:** [chapters/ch18/lst-18.2.txt](../chapters/ch18/lst-18.2.txt) (chapter 18)

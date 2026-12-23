@@ -2,8 +2,15 @@
 
 Hashes documents into domain shards and compares versions to identify changed shards for cache invalidation.
 
-- **Chapter:** 09
-- **Class:** Runs on its own
-- **Needs:** Python 3.12+; `pydantic` (`pip install -r requirements/quickstart.txt`)
-- **Run:** `python chapters/ch09/lst-9.38.py`
-- **File:** [chapters/ch09/lst-9.38.py](../chapters/ch09/lst-9.38.py)
+## Known problems
+
+- **9.41** compares the version you pass with the one it cached. Compute that version with 9.38 after every change; until you do, old text can still be served. Compute the new version only once the search can see the change. Otherwise the old text is stored under the new version and stays until it expires, even with `STRONG`. Pass each document's `acl_groups` to 9.38 as well: without them, a change of groups goes unnoticed until you empty the cache. After a deletion or a change of groups, call `purge_shard` in every process. Don't call `invalidate_shard` for it: with `EVENTUAL`, the old text can go out again until the refresh succeeds. The search covers only the shard you pass. Give every chunk's metadata the `domain` that 9.38 sees on its document, or `default`: chunks without it are never found.
+
+## Use it
+
+- **On its own:** Yes, but it prints nothing: it defines code to import.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
+- **Check that it loads:** `python chapters/ch09/lst-9.38.py`
+- **Import it:** save the code in your project as `lst_9_38.py`, then `from lst_9_38 import compute_merkle_root, detect_changed_shards`.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch09/lst-9.38.py](../chapters/ch09/lst-9.38.py) (chapter 9)

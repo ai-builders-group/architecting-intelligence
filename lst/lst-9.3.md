@@ -2,7 +2,15 @@
 
 Aligns extracted cells spatially, keeps one model's reading per cell or empties the cell, and requests another model when alignment, verification, or confidence gates fail.
 
-- **Chapter:** 09
-- **Class:** Needs earlier listing lst-9.2
-- **Needs:** Python 3.12+; `numpy`, `pydantic`, `scipy` (`pip install -r requirements/core.txt`); the definitions from [lst-9.2](lst-9.2.md)
-- **File:** [chapters/ch09/lst-9.3.py](../chapters/ch09/lst-9.3.py)
+## Known problems
+
+- **9.3 and 9.4** can accept a table that contains a wrong figure (for example, in a row that doesn't add up when no column heading contains "Total", or a total that is off by less than 1%), or that lacks a cell only one model read. They read only the first table on a page. They don't accept a correct table that has a subtotal row or no totals row: 9.3 marks it `escalated`, and 9.4 raises `HumanEscalationRequired`.
+- Don't use 9.3 and 9.4 on real invoices or other financial documents without your own checks.
+
+## Use it
+
+- **On its own:** No. Put the code of [lst-9.2](lst-9.2.md) above it in one file.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `numpy`, `pydantic` and `scipy`).
+- **You add:** [lst-9.4](lst-9.4.md) for its `TableVerifier`: put its code below this one's.
+- **Import it:** save the code in your project as `lst_9_3.py`, then `from lst_9_3 import ConsensusExtractor`.
+- **File:** [chapters/ch09/lst-9.3.py](../chapters/ch09/lst-9.3.py) (chapter 9)

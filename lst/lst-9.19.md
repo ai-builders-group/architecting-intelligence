@@ -2,7 +2,9 @@
 
 Packs retrieval candidates within a token budget using relevance density, recency boosts, and source diversity penalties.
 
-- **Chapter:** 09
-- **Class:** Needs earlier listing lst-9.18
-- **Needs:** Python 3.12+; `pydantic` (`pip install -r requirements/quickstart.txt`); the definitions from [lst-9.18](lst-9.18.md)
-- **File:** [chapters/ch09/lst-9.19.py](../chapters/ch09/lst-9.19.py)
+## Use it
+
+- **On its own:** No. Put the code of [lst-9.18](lst-9.18.md) above it in one file.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `numpy`, `pydantic` and `scikit-learn`).
+- **Import it:** save the code in your project as `lst_9_19.py`, then `from lst_9_19 import ContextAssembler, RetrievalCandidate`.
+- **File:** [chapters/ch09/lst-9.19.py](../chapters/ch09/lst-9.19.py) (chapter 9)

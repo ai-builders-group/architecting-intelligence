@@ -2,7 +2,16 @@
 
 Builds release or containment commands from evidence, authority limits, signed requests, lease expiry, and rollback readiness.
 
-- **Chapter:** 12
-- **Class:** Runs on its own
-- **Needs:** Python 3.12+
-- **File:** [chapters/ch12/lst-12.9.txt](../chapters/ch12/lst-12.9.txt)
+## Known problems
+
+- **12.9** keeps the current grant after a quality regression unless you set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE`. With that setting, an inconclusive result degrades the agent too. The degraded grant expires at once, so give it a later expiry if the agent should still read. The gate sends no page, and the agent keeps its grant until the decision is signed or the lease ends, so alert the signer yourself.
+
+## Use it
+
+- **On its own:** Yes, but it prints nothing: it defines code to import.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
+- **You add:** Your own `TrustedAuthorityBoundary`, `AuthorityStore` and `AuthorityEnforcementLayer`: the file defines only what they must offer.
+- **Check that it loads:** `python chapters/ch12/lst-12.9.txt`
+- **Import it:** save the code in your project as `lst_12_9.py`, then `from lst_12_9 import AuthorityEnforcementLayer, AuthorityStore`.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch12/lst-12.9.txt](../chapters/ch12/lst-12.9.txt) (chapter 12)

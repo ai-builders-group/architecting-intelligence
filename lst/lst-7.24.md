@@ -2,7 +2,14 @@
 
 Outlines parallel verifier voting and escalation thresholds. It compares the tool and its arguments, and raises until you connect a verifier model.
 
-- **Chapter:** 07
-- **Class:** Sketch
-- **Needs:** Python 3.12+; `pydantic` (`pip install -r requirements/quickstart.txt`)
-- **File:** [chapters/ch07/lst-7.24.py](../chapters/ch07/lst-7.24.py)
+## Known problems
+
+- **7.24** has no verifier model yet: `_verify_single` raises until you call one there, and until then no proposal runs on its own.
+
+## Use it
+
+- **On its own:** No. It's a sketch to read: parts are missing.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
+- **You add:** `_verify_single`, the call to your verifier model: it raises until you write it.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch07/lst-7.24.py](../chapters/ch07/lst-7.24.py) (chapter 7)

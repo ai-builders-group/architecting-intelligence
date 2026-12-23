@@ -2,7 +2,10 @@
 
 Outlines a FastAPI endpoint that checks webhook signatures, run ownership, and the decision itself before storing it and requesting resumption.
 
-- **Chapter:** 07
-- **Class:** Sketch
-- **Needs:** Python 3.12+; `fastapi`, `pydantic` (`pip install -r requirements/llm.txt`); the tool from [lst-7.14](lst-7.14.md) and its storage ([lst-7.15](lst-7.15.md)); the environment variable `WEBHOOK_SECRET`; your own caller, owner and resume functions
-- **File:** [chapters/ch07/lst-7.19.py](../chapters/ch07/lst-7.19.py)
+## Use it
+
+- **On its own:** No. It's a sketch to read: parts are missing.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `fastapi` and `pydantic`).
+- **You add:** `WEBHOOK_SECRET` in your environment before the file loads, and `get_storage`, `get_human_tool`, `get_caller_id` and `load_owner`: all four raise until you write them.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch07/lst-7.19.py](../chapters/ch07/lst-7.19.py) (chapter 7)

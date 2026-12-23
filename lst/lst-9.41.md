@@ -2,7 +2,16 @@
 
 Caches one shard's retrieved context by question, tenant, permissions, and shard, using distributed refresh locks and selectable stale or blocking behavior.
 
-- **Chapter:** 09
-- **Class:** Needs earlier listing lst-9.36
-- **Needs:** Python 3.12+; the definitions from [lst-9.36](lst-9.36.md) and [lst-9.38](lst-9.38.md); the lock from [lst-9.37](lst-9.37.md); a retriever that accepts `filters`, such as [lst-10.3](lst-10.3.md)
-- **File:** [chapters/ch09/lst-9.41.py](../chapters/ch09/lst-9.41.py)
+## Known problems
+
+- **9.41, 10.3, 10.5 and 10.15** need an `acl_groups text[]` column in `child_chunks`, and all but 10.15 also in `parent_documents`. Until you fill it, every search comes back empty. If everyone in a tenant may read everything, give every row one shared group and pass that.
+- **9.41** compares the version you pass with the one it cached. Compute that version with 9.38 after every change; until you do, old text can still be served. Compute the new version only once the search can see the change. Otherwise the old text is stored under the new version and stays until it expires, even with `STRONG`. Pass each document's `acl_groups` to 9.38 as well: without them, a change of groups goes unnoticed until you empty the cache. After a deletion or a change of groups, call `purge_shard` in every process. Don't call `invalidate_shard` for it: with `EVENTUAL`, the old text can go out again until the refresh succeeds. The search covers only the shard you pass. Give every chunk's metadata the `domain` that 9.38 sees on its document, or `default`: chunks without it are never found.
+
+## Use it
+
+- **On its own:** No. Put the code of [lst-9.36](lst-9.36.md) and [lst-9.38](lst-9.38.md) above it, in this order, in one file.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
+- **You add:** A retriever such as the one in [lst-10.3](lst-10.3.md) and a lock such as the one in [lst-9.37](lst-9.37.md).
+- **Import it:** save the code in your project as `lst_9_41.py`, then `from lst_9_41 import HybridLongContextRetriever`.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch09/lst-9.41.py](../chapters/ch09/lst-9.41.py) (chapter 9)

@@ -2,7 +2,14 @@
 
 Outlines LangGraph routing through human approval, conditional execution, and PostgreSQL checkpointing.
 
-- **Chapter:** 07
-- **Class:** Sketch
-- **Needs:** Python 3.12+; `langgraph`, `pydantic` (`pip install -r requirements/llm.txt`); `langgraph-checkpoint-postgres`, `psycopg[binary]`; the definitions from [lst-7.1](lst-7.1.md); the tool from [lst-7.14](lst-7.14.md); your own `AgentState` and graph nodes
-- **File:** [chapters/ch07/lst-7.16.py](../chapters/ch07/lst-7.16.py)
+## Known problems
+
+- **7.16** needs `langgraph-checkpoint-postgres` and `psycopg[binary]`, which no requirements file installs. Before the first run, create the saver's tables once with `await AsyncPostgresSaver(pool).setup()`, on connections with `autocommit=True` and `row_factory=dict_row`. Its `AgentState` needs a `mandatory_review` field that your own risk rules set.
+
+## Use it
+
+- **On its own:** No. It's a sketch to read: parts are missing. It takes names from [lst-7.1](lst-7.1.md), [lst-7.13](lst-7.13.md) and [lst-7.14](lst-7.14.md).
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `langgraph` and `pydantic`).
+- **You add:** `retrieve_node`, `reasoning_node`, `execution_node` and your own `AgentState`.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch07/lst-7.16.py](../chapters/ch07/lst-7.16.py) (chapter 7)

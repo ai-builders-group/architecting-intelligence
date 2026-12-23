@@ -2,7 +2,7 @@
 
 Outlines admission, rendering, approved events, verified local reads, and state reconciliation for metric components.
 
-- **Chapter:** 07
-- **Class:** Sketch
-- **Needs:** Python 3.12+
-- **File:** [chapters/ch07/lst-7.10.txt](../chapters/ch07/lst-7.10.txt)
+## Use it
+
+- **On its own:** Pseudocode for reading, not a program.
+- **File:** [chapters/ch07/lst-7.10.txt](../chapters/ch07/lst-7.10.txt) (chapter 7)

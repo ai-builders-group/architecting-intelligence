@@ -2,7 +2,7 @@
 
 ## What is checked
 
-The pointer check confirms that all 148 pointers resolve to a file and a landing page. Every Python file in `chapters/` compiles with Python 3.12. The listing pages are generated from `tools/inventory.tsv` and `tools/listings_meta.tsv`.
+The pointer check confirms that all 148 pointers resolve to a file and a landing page. Every Python file in `chapters/` compiles with Python 3.12. The listing pages are generated from the lists in `tools/`.
 
 Before release, the files were also checked for syntax, and every excerpt shown in the book was checked against its full listing: the excerpt's code lines appear in the file, in order.
 
@@ -33,15 +33,22 @@ investigating them.
 
 `tools/companion_tooling/` holds the offline tooling, and `tools/tests/` holds its tests and fixtures. `tools/inventory.tsv` records listing paths and classes. `tools/pointers.txt` records the book's pointers. `tools/listings_meta.tsv` supplies the titles and descriptions for listing pages and the index.
 
+Two lists hold what a reader has to know before using a listing:
+
+- `tools/listing_notes.tsv` has one row per listing: `builds_on` (the earlier listings whose code it needs directly; the generator works out the whole chain), `names` (what to import), `you_add` (what the reader has to supply, stubs included) and `shows` (what it prints, only if it prints something). `tools/tests/test_reader_pages.py` compares these rows with the code.
+- `tools/reader_notes.tsv` holds the known problems (`n`, `ids`, `note`). Each note appears at the top of the page of every listing in `ids`, and all of them in `docs/KNOWN_ISSUES.md`. Delete a row once the problem is corrected, and add an entry to `CHANGELOG.md`.
+
+When you add an entry to `CHANGELOG.md`, add its numbers to the table there too. The pages link to the changelog by themselves.
+
 `tools/chapters.tsv` holds blank titles until chapter titles are public. Use chapter numbers in public text for now.
 
-From the repository root, regenerate the listing pages and `LISTINGS.md` with:
+From the repository root, regenerate the listing pages, `LISTINGS.md` and `docs/KNOWN_ISSUES.md` with:
 
 ```sh
-PYTHONPATH=tools python -m companion_tooling generate --inventory tools/inventory.tsv --repo . --meta tools/listings_meta.tsv --chapters tools/chapters.tsv --issues tools/known_issues.tsv
+PYTHONPATH=tools python -m companion_tooling generate --inventory tools/inventory.tsv --repo . --meta tools/listings_meta.tsv --chapters tools/chapters.tsv --issues tools/known_issues.tsv --notes tools/listing_notes.tsv --warnings tools/reader_notes.tsv
 ```
 
-`tools/known_issues.tsv` lists listings with a known problem; the note appears on that listing's page.
+Don't edit the generated pages by hand. `tools/known_issues.tsv` is something else than `tools/reader_notes.tsv`: it exempts a listing that fails in CI (see above).
 
 The `# --8<--` comment lines in listing files are excerpt markers used by the excerpt check. They are harmless Python comments and are kept on purpose.
 

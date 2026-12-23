@@ -2,7 +2,10 @@
 
 Outlines tier escalation with validation, transient retries, backoff, failure context, provider-error handling, and a terminal exit for safety refusals. The commit method raises until you write it.
 
-- **Chapter:** 04
-- **Class:** Sketch
-- **Needs:** Python 3.12+; `pydantic`, `structlog` (`pip install -r requirements/core.txt`); your own `schemas`, `clients` and `telemetry` modules
-- **File:** [chapters/ch04/lst-4.8.txt](../chapters/ch04/lst-4.8.txt)
+## Use it
+
+- **On its own:** No. It's a sketch to read: parts are missing.
+- **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `pydantic` and `structlog`).
+- **You add:** The modules `clients`, `schemas` and `telemetry` that it imports, which aren't in this repository, and `commit_effects`, which raises until you write it.
+- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **File:** [chapters/ch04/lst-4.8.txt](../chapters/ch04/lst-4.8.txt) (chapter 4)
