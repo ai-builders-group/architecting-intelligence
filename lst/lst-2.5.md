@@ -2,6 +2,10 @@
 
 Defines an abstract agent contract for input schemas, readable context, callable tools, output guardrails, and exit criteria.
 
+## Known problems
+
+- **2.5** only declares its limits. Nothing here enforces `context_scope`, `tools` or `guardrails`, whatever the docstrings say: your own dispatcher has to.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

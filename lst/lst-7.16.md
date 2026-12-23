@@ -16,3 +16,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **You add:** `retrieve_node`, `reasoning_node`, `execution_node` and your own `AgentState`. Your own risk rules set its field `mandatory_review`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-1).
 - **File:** [chapters/ch07/lst-7.16.py](../chapters/ch07/lst-7.16.py) (chapter 7)
+
+## Also good to know
+
+- `modifications` from a person are never read. If somebody may approve with changes, apply them in your `execution_node`, or the original action runs.

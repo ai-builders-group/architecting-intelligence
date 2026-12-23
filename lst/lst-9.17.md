@@ -20,3 +20,10 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.17` writes `lst_9_17.py`. Then `from lst_9_17 import ConfidenceGatedIntentExtractor`.
 - **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-9-16), [December 23, 2026](../CHANGELOG.md#entry-4-10) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch09/lst-9.17.py](../chapters/ch09/lst-9.17.py) (chapter 9)
+
+## Also good to know
+
+- Put today's date into the system prompt: without it, the model guesses what "last month" means, and the guess can become a hard filter.
+- Put your own departments into the prompt and into `DepartmentMapper` ([lst-9.16](lst-9.16.md)): the seven here are examples, and a wrong one filters out your documents.
+- A date with `==` matches midnight only. Turn it into a range from the start to the end of that day.
+- `corpus_stats` is never used. Put what the model should know about your documents into the system prompt.

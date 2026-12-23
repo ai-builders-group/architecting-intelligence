@@ -2,6 +2,10 @@
 
 Extends saga compensation with approval for high-value or unpriced steps, bounded notifications, repeated pages until a person decides, a caller-identifier allowlist, and a manual-resolution report on rejection.
 
+## Known problems
+
+- **6.14 and 6.18** run a forward activity up to three times, also after a timeout that came after the booking. Make each one idempotent by its business key, or a customer can be booked or charged twice.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
@@ -11,7 +15,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Service:** a Temporal server ([all services](../docs/SERVICES.md)).
 - **You add:**
   - The activities of your saga's steps, with what [lst-6.14](lst-6.14.md) asks of every undo. Each step's result must hold `cost_usd`: without it, every undo waits for a person.
-  - Your own limit in `APPROVAL_ABOVE_USD`: the $10,000 is an example, and up to that sum everything is undone without a person.
+  - Your own limit in `APPROVAL_ABOVE_USD`: the $10,000 is an example. Up to that sum everything is undone without a person, but not if a step before the last one fails: it has no result, so the undo waits for a person, however small the sum.
   - The real check of who approves: the names in `APPROVERS` are examples.
   - The activities `notify_human`, `escalate_compensation` and `escalate_to_human`, which reach a person.
   - A reaction to the status `manual_resolution`: a person refused the undo, and the charges remain.

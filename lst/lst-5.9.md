@@ -20,3 +20,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-5.9` writes `lst_5_9.py`. Then `from lst_5_9 import critic_node, CritiqueResult`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch05/lst-5.9.py](../chapters/ch05/lst-5.9.py) (chapter 5)
+
+## Also good to know
+
+- The costs use fixed prices: $0.10 and $0.50 per million tokens. Put in the current prices of your model.

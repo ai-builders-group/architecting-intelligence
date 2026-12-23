@@ -13,3 +13,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.27` writes `lst_9_27.py`. Then `from lst_9_27 import FailsafeRateLimiter`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-6).
 - **File:** [chapters/ch09/lst-9.27.py](../chapters/ch09/lst-9.27.py) (chapter 9)
+
+## Also good to know
+
+- Set `local_emergency_rate` whenever you change `max_requests`: it stays at 150 a minute for each process, whatever your limit is.
+- Set `socket_timeout` on your Redis client: the call blocks the event loop, so `timeout_sec` can't stop it when Redis hangs.

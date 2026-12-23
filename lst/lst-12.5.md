@@ -11,3 +11,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Check that it loads:** `python chapters/ch12/lst-12.5.txt` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-12.5` writes `lst_12_5.py`. Then `from lst_12_5 import RuntimeConfiguration, PopulationIdentity`.
 - **File:** [chapters/ch12/lst-12.5.txt](../chapters/ch12/lst-12.5.txt) (chapter 12)
+
+## Also good to know
+
+- No verdict compares `realized_route` and `fallback_decisions` with the route you asked for, so a run that fell back can still count. Compare them yourself.

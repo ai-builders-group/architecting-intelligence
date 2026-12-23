@@ -13,3 +13,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.7` writes `lst_9_7.py`. Then `from lst_9_7 import AdaptiveSemanticSplitter`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-7).
 - **File:** [chapters/ch09/lst-9.7.py](../chapters/ch09/lst-9.7.py) (chapter 9)
+
+## Also good to know
+
+- `max_tokens` counts words, and the default model `all-MiniLM-L6-v2` reads only about 256 word pieces: if you embed longer chunks with it, their end is ignored. Set the limit below that of your model.

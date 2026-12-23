@@ -162,6 +162,20 @@ def test_a_known_problem_stands_before_the_instructions():
             assert page.index(text) < page.index("## Use it")
 
 
+def test_at_most_three_known_problems_stand_on_a_page():
+    """With more, nobody reads the first one."""
+    for listing in ROWS:
+        assert sum(listing in ids for ids, _ in WARNINGS) <= 3, listing
+
+
+def test_smaller_points_stand_at_the_bottom():
+    for listing in ROWS:
+        page = (REPO / f"lst/{listing}.md").read_text(encoding="utf-8")
+        above, _, below = page.partition("\n## Also good to know\n")
+        assert bool(below) == bool(NOTES[listing].more), listing
+        assert "- **File:**" in above and "\n## " not in below, listing
+
+
 def test_only_files_that_run_alone_get_a_command():
     for listing, row in ROWS.items():
         page = (REPO / f"lst/{listing}.md").read_text(encoding="utf-8")

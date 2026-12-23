@@ -17,3 +17,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-11.15` writes `lst_11_15.py`. Then `from lst_11_15 import StreamRetriever`.
 - **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-11-15) and [December 23, 2026](../CHANGELOG.md#entry-11-13).
 - **File:** [chapters/ch11/lst-11.15.py](../chapters/ch11/lst-11.15.py) (chapter 11)
+
+## Also good to know
+
+- Nothing removes duplicates, whatever the comment says: a batch and the events that it sums up can both take a place in `top_k`.

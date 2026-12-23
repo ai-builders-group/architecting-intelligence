@@ -28,7 +28,7 @@ def load_tsv(path: Path, header: list[str], blank_ok: bool = False) -> dict[str,
     return out
 
 
-NOTE_COLUMNS = ["id", "builds_on", "names", "you_add", "shows", "also_install"]
+NOTE_COLUMNS = ["id", "builds_on", "names", "you_add", "shows", "also_install", "more"]
 
 PIP_NAMES = {
     "PIL": "pillow",

@@ -13,3 +13,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - `SyncHumanTool`.
   - Everything that [lst-7.21](lst-7.21.md) leaves to you.
 - **File:** [chapters/ch07/lst-7.22.py](../chapters/ch07/lst-7.22.py) (chapter 7)
+
+## Also good to know
+
+- `sync_timeout_seconds` is never used. Your `SyncHumanTool` has to keep the limit itself: when the time is up, it withdraws its request and returns `None`.

@@ -12,3 +12,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **You add:** `OPENAI_API_KEY` in your environment. The address of your own risk service: the one here is made up.
 - **Use it in your code:** `python tools/get_listing.py lst-6.4` writes `lst_6_4.py`. Then `from lst_6_4 import invoke_llm, call_risk_api`.
 - **File:** [chapters/ch06/lst-6.4.py](../chapters/ch06/lst-6.4.py) (chapter 6)
+
+## Also good to know
+
+- The reply is `None` if the model refuses or a filter stops it. Check it, or [lst-6.5](lst-6.5.md) gives "None" as the reason.

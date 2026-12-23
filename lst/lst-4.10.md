@@ -17,3 +17,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-4.10` writes `lst_4_10.py`. Then `from lst_4_10 import HybridRouter`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-10) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch04/lst-4.10.py](../chapters/ch04/lst-4.10.py) (chapter 4)
+
+## Also good to know
+
+- A match on the fast path has no entities. Read order numbers and the like yourself before you act on it.

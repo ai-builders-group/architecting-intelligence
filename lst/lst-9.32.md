@@ -13,3 +13,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.32` writes `lst_9_32.py`. Then `from lst_9_32 import SemanticLRU, ConversationThread`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-31).
 - **File:** [chapters/ch09/lst-9.32.py](../chapters/ch09/lst-9.32.py) (chapter 9)
+
+## Also good to know
+
+- `prune` can drop the latest messages, for example a short question, and a thread longer than the budget goes as a whole. Keep the last few messages yourself, and prune only the older ones.

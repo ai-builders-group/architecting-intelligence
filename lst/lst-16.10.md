@@ -17,3 +17,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-16.10` writes `lst_16_10.py`. Then `from lst_16_10 import TrafficPolicy, RolloutPhase`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-16-9).
 - **File:** [chapters/ch16/lst-16.10.py](../chapters/ch16/lst-16.10.py) (chapter 16)
+
+## Also good to know
+
+- SHADOW sends the new model no requests but waits for 500. Copy requests to it yourself, or the rollout never leaves this phase.

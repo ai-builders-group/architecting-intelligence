@@ -35,8 +35,8 @@ investigating them.
 
 Two lists hold what a reader has to know before using a listing:
 
-- `tools/listing_notes.tsv` has one row per listing: `builds_on` (the earlier listings whose code it needs directly; the generator works out the whole chain), `names` (what to import), `you_add` (what the reader has to supply, stubs included; ` // ` separates several points), `shows` (what it prints, only if it prints something) and `also_install` (packages that no requirements file has). `tools/tests/test_reader_pages.py` compares these rows with the code.
-- `tools/reader_notes.tsv` holds the known problems (`n`, `ids`, `note`). Each note appears at the top of the page of every listing in `ids`, and all of them in `docs/KNOWN_ISSUES.md`, in the order of the list: what costs data, access or money unnoticed comes first. Delete a row once the problem is corrected, and add an entry to `CHANGELOG.md`.
+- `tools/listing_notes.tsv` has one row per listing: `builds_on` (the earlier listings whose code it needs directly; the generator works out the whole chain), `names` (what to import), `you_add` (what the reader has to supply, stubs included; ` // ` separates several points), `shows` (what it prints, only if it prints something) `also_install` (packages that no requirements file has) and `more` (smaller points for the bottom of the page, separated like those in `you_add`). `tools/tests/test_reader_pages.py` compares these rows with the code.
+- `tools/reader_notes.tsv` holds the known problems (`n`, `ids`, `note`). Each note appears at the top of the page of every listing in `ids`, and all of them in `docs/KNOWN_ISSUES.md`, by chapter and otherwise in the order of the list. Only what can cost money, data or access without an error belongs here, the worst first and at most three for each listing; everything else goes into `more`. Delete a row once the problem is corrected, and add an entry to `CHANGELOG.md`.
 
 Somebody new must never need the changelog. If a "Do" there also holds for a person who has never copied anything, it belongs in `you_add`, above all where the code gives no error without it.
 

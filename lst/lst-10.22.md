@@ -13,3 +13,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-10.22` writes `lst_10_22.py`. Then `from lst_10_22 import run_leiden_gds`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-10-22).
 - **File:** [chapters/ch10/lst-10.22.py](../chapters/ch10/lst-10.22.py) (chapter 10)
+
+## Also good to know
+
+- Nodes that were written after the projection get no `community_id`. Drop the projection and make it again before each run.

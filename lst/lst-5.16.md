@@ -2,6 +2,10 @@
 
 Defines serializable agent state with provenance, node execution records, resource counters, and methods to append, retrieve, and prune history.
 
+## Known problems
+
+- **5.16**: don't use the history to decide whether a step has already run. `prune_history` deletes old entries, and then the step looks as if it never ran. Keep idempotency keys of your own.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

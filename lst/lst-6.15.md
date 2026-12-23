@@ -2,6 +2,10 @@
 
 Defines Temporal activities that call booking and cancellation endpoints with derived idempotency keys and return booking or refund details.
 
+## Known problems
+
+- **6.15** returns normally for `non_refundable` and `travel_credit`, so **6.14** reports `compensated` although the money isn't back. Check the status, and send these two to a person.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

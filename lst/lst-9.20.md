@@ -2,6 +2,10 @@
 
 Compares filtered and diagnostic searches, identifies mismatched metadata, and records corrections before updating the index.
 
+## Known problems
+
+- **9.20** checks only the tenant. Anyone in it can change every field of a chunk with `submit_correction`, access groups included, and read the stored values with `diagnose_null_result`. Check the permission before both.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

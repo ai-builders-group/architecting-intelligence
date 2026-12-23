@@ -2,6 +2,10 @@
 
 Defines the refund decision schema and raises a manager handoff when an approval exceeds the single automatic refund limit.
 
+## Known problems
+
+- **2.12** approves up to 100 without a person. The limit has no currency, and it applies to each decision: two refunds for one order aren't added up. Set `REFUND_AUTO_LIMIT` to your own amount, and check the currency and the total yourself.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

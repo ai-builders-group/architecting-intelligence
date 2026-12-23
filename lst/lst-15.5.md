@@ -13,3 +13,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-15.5` writes `lst_15_5.py`. Then `from lst_15_5 import FineTuningADR`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-15-4).
 - **File:** [chapters/ch15/lst-15.5.py](../chapters/ch15/lst-15.5.py) (chapter 15)
+
+## Also good to know
+
+- Every positive payback time passes, decades too. Compare `breakeven_days` with your planning horizon yourself.
+- The time budget for loading an adapter is infinite by default, so that check never fails, and it assumes 16.8 MB. Set `swap_latency_budget_ms` and `adapter_size_gb`.

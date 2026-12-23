@@ -2,6 +2,10 @@
 
 Checks signed authorization state, grants, request scope, and independent conditions before issuing a capability or denying or escalating an effect.
 
+## Known problems
+
+- **13.1** checks only the number of uses and the expiry in `consume_capability`. If a permission is withdrawn after the decision, the payment or message still goes out. Right before the effect, check that nothing was withdrawn and that `request_record_digest` belongs to the request you run.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

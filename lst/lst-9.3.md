@@ -6,6 +6,7 @@ Aligns extracted cells spatially, keeps one model's reading per cell or empties 
 
 - **9.3 and 9.4** can accept a table that contains a wrong figure (for example, in a row that doesn't add up when no column heading contains "Total", or a total that is off by less than 1%), or that lacks a cell only one model read. They read only the first table on a page. They don't accept a correct table that has a subtotal row or no totals row: 9.3 marks it `escalated`, and 9.4 raises `HumanEscalationRequired`.
 - Don't use 9.3 and 9.4 on real invoices or other financial documents without your own checks.
+- **9.3** drops a cell from the `escalated` table if the tiebreaker missed it, even if the first two readings agree. Let the reviewer compare it with the page itself.
 
 ## Use it
 

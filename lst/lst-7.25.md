@@ -2,6 +2,12 @@
 
 Combines verifier consensus, circuit breaker routing, load shedding, autonomous tool execution, and asynchronous human approval requests.
 
+## Known problems
+
+- **7.25** decides only by the vote of the verifiers: it never reads `policy` or the confidence score. An action far below your threshold runs by itself if they agree. Apply 7.1 first.
+- **7.26** lets every unflagged action run by itself, in co-pilot mode too: `gate` ignores that mode, so it changes nothing in **7.25**. When `get_mode()` says `copilot`, send everything to a person yourself.
+- **7.23 and 7.25** don't store the action: the checkpoint holds only the state. After the approval, nothing knows what to run, and no error says so. Store the action with the run.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

@@ -12,3 +12,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-16.11` writes `lst_16_11.py`. Then `from lst_16_11 import ModelCard`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-16-11).
 - **File:** [chapters/ch16/lst-16.11.py](../chapters/ch16/lst-16.11.py) (chapter 16)
+
+## Also good to know
+
+- `is_production_ready` doesn't check that job, harness and deployment belong together, that the job is finished, or that nothing was rolled back. Check that yourself.
+- The interval isn't Wilson's, whatever the comment says: a perfect score gives (1.0, 1.0), even with five samples.

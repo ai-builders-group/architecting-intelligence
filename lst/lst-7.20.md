@@ -16,3 +16,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-7.20` writes `lst_7_20.py`. Then `from lst_7_20 import CheckpointManager`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-20).
 - **File:** [chapters/ch07/lst-7.20.py](../chapters/ch07/lst-7.20.py) (chapter 7)
+
+## Also good to know
+
+- `cleanup_expired` deletes the expired, undecided rows and returns only their number. Read them first, so that you can end those runs and call `record_expiry` ([lst-7.26](lst-7.26.md)) for each.

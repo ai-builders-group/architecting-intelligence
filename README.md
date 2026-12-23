@@ -46,7 +46,7 @@ The decision code is [lst-1.11](lst/lst-1.11.md). The confidence is a fixed numb
 ## Before you use a listing
 
 - **Read its page first.** It says whether the file runs on its own, which earlier listings it builds on, what to install and what you have to add yourself, also where the code gives no error without it.
-- **Known problems stand at the top of the page they concern.** All of them together: [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- **Known problems stand at the top of the page they concern**, smaller points at its bottom. All known problems together: [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 - **Most files define code to import** and print nothing. `python tools/get_listing.py lst-5.12` writes such a listing, with everything it builds on, into one file you can import.
 - **Don't use 9.3 and 9.4 on real invoices** or other financial documents without your own checks.
 

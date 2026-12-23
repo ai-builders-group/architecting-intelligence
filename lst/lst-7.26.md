@@ -2,6 +2,10 @@
 
 Tracks rejection history and review queue depth to change supervision modes and route flagged proposals.
 
+## Known problems
+
+- **7.26** lets every unflagged action run by itself, in co-pilot mode too: `gate` ignores that mode, so it changes nothing in **7.25**. When `get_mode()` says `copilot`, send everything to a person yourself.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
@@ -15,3 +19,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-7.26` writes `lst_7_26.py`. Then `from lst_7_26 import CircuitBreakerSupervisor`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-23).
 - **File:** [chapters/ch07/lst-7.26.py](../chapters/ch07/lst-7.26.py) (chapter 7)
+
+## Also good to know
+
+- Queue depth and history live in one process. With several workers, or after a restart, they're wrong: keep them in a shared store.

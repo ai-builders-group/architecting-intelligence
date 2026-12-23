@@ -1,4 +1,4 @@
-"""Listing pages for readers: known problems first, then how to use the file.
+"""Listing pages for readers: known problems, how to use the file, then smaller points.
 
 The facts come from tools/listing_notes.tsv (one row per listing), tools/reader_notes.tsv
 (known problems) and docs/SERVICES.md. tests/test_reader_pages.py checks them against the code.
@@ -21,6 +21,11 @@ class Notes(NamedTuple):
     you_add: str
     shows: str
     also_install: str
+    more: str
+
+
+def points(cell: str) -> list[str]:
+    return [part.strip() for part in cell.split(" // ") if part.strip()]
 
 
 def split_cell(cell: str) -> list[str]:
@@ -157,7 +162,7 @@ def page(
         lines.append(f"- **Install:** {install_line(packs, sets, notes.also_install)}")
     if needs:
         lines.append(f"- **Service:** {words(needs)} ([all services](../docs/SERVICES.md)).")
-    duties = [duty.strip() for duty in notes.you_add.split(" // ") if duty.strip()]
+    duties = points(notes.you_add)
     if len(duties) == 1:
         lines.append(f"- **You add:** {duties[0]}")
     elif duties:
@@ -183,6 +188,8 @@ def page(
             "First [get the repository](../README.md#get-the-repository). "
             "The commands run in its top folder.",
         ]
+    if notes.more:
+        lines += ["", "## Also good to know", "", *(f"- {p}" for p in points(notes.more))]
     return "\n".join(lines) + "\n"
 
 
@@ -196,6 +203,16 @@ def index_note(row: Listing, notes: Notes, needs: list[str], warned: bool) -> st
         parts.append("needs " + words(needs))
     text = "; ".join(parts)
     return text[:1].upper() + text[1:] if not warned else "**Known problem**" + text[17:]
+
+
+def by_chapter(rows: list[Listing], warnings: list[tuple[list[str], str]]) -> list[str]:
+    """The known problems under one heading per chapter, that of the first listing named."""
+    chapter = {row.id: int(row.chapter) for row in rows}
+    out: list[str] = []
+    for number in sorted({chapter[group[0]] for group, _ in warnings}):
+        mine = [text for group, text in warnings if chapter[group[0]] == number]
+        out += ["", f"## Chapter {number}", "", *(f"- {text}" for text in mine)]
+    return out
 
 
 def build_reader_pages(
@@ -251,9 +268,9 @@ def build_reader_pages(
     outputs["docs/KNOWN_ISSUES.md"] = "\n".join([
         "# Known problems",
         "",
-        "Each of these also stands on the page of the listing it concerns. Mistakes that are "
-        "already corrected, and what to do if you copied one: [CHANGELOG.md](../CHANGELOG.md).",
-        "",
-        *(f"- {text}" for _, text in warnings),
+        "Each of these also stands at the top of the page of the listing it concerns. Smaller "
+        "points stand only there, at the bottom. Mistakes that are already corrected, and what "
+        "to do if you copied one: [CHANGELOG.md](../CHANGELOG.md).",
+        *by_chapter(rows, warnings),
     ]) + "\n"
     return outputs

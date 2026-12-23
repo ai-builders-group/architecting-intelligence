@@ -2,6 +2,10 @@
 
 Outlines checkpoint creation, review notifications, caller authorization, and duplicate handling for a workflow resume endpoint.
 
+## Known problems
+
+- **7.21** makes a new checkpoint and a new link on every call of `ask_human`. If your run is retried, the same action can be approved twice and then runs twice. Call it once for each proposal.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
@@ -20,3 +24,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - An action that is safe to run twice. If the resume takes longer than five minutes or fails, a second click starts it again; without a second click, a failed resume is never repeated.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-20).
 - **File:** [chapters/ch07/lst-7.21.py](../chapters/ch07/lst-7.21.py) (chapter 7)
+
+## Also good to know
+
+- The reviewer's `feedback` isn't stored. Save it before the request ends, or pass it to your graph.

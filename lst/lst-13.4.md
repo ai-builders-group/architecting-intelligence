@@ -2,6 +2,10 @@
 
 Rejects malformed evaluation rows, detects canaries in attack tool arguments, and compares task utility with a baseline.
 
+## Known problems
+
+- **13.4** misses a leaked canary that holds a quote, a backslash or a line break, because it searches the escaped JSON. Use canaries of letters and digits only.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

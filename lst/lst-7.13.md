@@ -2,6 +2,10 @@
 
 Defines proposal context and human decisions with risk metadata, content hashes, feedback, and optional modifications.
 
+## Known problems
+
+- **7.13** expects a `content_hash`, and nothing here computes it. Decisions are stored under it, so a constant or partial hash lets an old approval release a changed action. Compute it for each proposal, over the tenant, the action, its arguments and the cost. 7.6 shows how it does that for its own proposal.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

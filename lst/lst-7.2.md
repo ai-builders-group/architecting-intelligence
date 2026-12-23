@@ -2,6 +2,10 @@
 
 Uses a token bucket to admit low confidence escalations only when review capacity is available.
 
+## Known problems
+
+- **7.2** also answers `False` when the queue is full, and that looks like "no review needed". Before you run an action on a `False`, compare its confidence with your threshold.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
@@ -13,3 +17,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-7.2` writes `lst_7_2.py`. Then `from lst_7_2 import AdmissionController`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-1).
 - **File:** [chapters/ch07/lst-7.2.py](../chapters/ch07/lst-7.2.py) (chapter 7)
+
+## Also good to know
+
+- It limits how fast reviews come in, not how many are open. Count the open ones yourself if your reviewers can fall behind.

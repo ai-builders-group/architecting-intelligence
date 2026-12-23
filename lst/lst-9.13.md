@@ -2,6 +2,10 @@
 
 Outlines selecting affected chunks from changed lines, with full invalidation for contextual prepending and late chunking.
 
+## Known problems
+
+- **9.13** misses text that was added at the end of a document: no old chunk holds that line, so nothing is indexed again and the addition is never found. Handle added lines yourself.
+
 ## Use it
 
 - **On its own:** No. It's a sketch to read: parts are missing.

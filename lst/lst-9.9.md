@@ -21,3 +21,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.9` writes `lst_9_9.py`. Then `from lst_9_9 import MemorySafeLateChunker`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-8).
 - **File:** [chapters/ch09/lst-9.9.py](../chapters/ch09/lst-9.9.py) (chapter 9)
+
+## Also good to know
+
+- With the default settings, the memory check never stops anything: it estimates at most about 2,700 MB against a limit of 12,000. Measure on your own GPU.

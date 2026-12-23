@@ -11,3 +11,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Check that it loads:** `python chapters/ch09/lst-9.29.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-9.29` writes `lst_9_29.py`. Then `from lst_9_29 import ContextBudget, ContextLayer`.
 - **File:** [chapters/ch09/lst-9.29.py](../chapters/ch09/lst-9.29.py) (chapter 9)
+
+## Also good to know
+
+- `validate_allocation` ignores `safety_margin`. Subtract it yourself if you need the reserve.

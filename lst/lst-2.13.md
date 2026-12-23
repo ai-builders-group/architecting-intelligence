@@ -2,6 +2,10 @@
 
 Checks SQL with the database compiler and refund decisions against the amount due and the confidence floor, retrying only format errors.
 
+## Known problems
+
+- **2.13** lets every `SELECT` pass, for every table and every customer: `sql_guardrail` only checks that the SQL reads. Run it with a database role that sees only the rows of the signed-in customer.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
@@ -14,3 +18,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-2.13` writes `lst_2_13.py`. Then `from lst_2_13 import handle_refund, sql_guardrail`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-2-10).
 - **File:** [chapters/ch02/lst-2.13.py](../chapters/ch02/lst-2.13.py) (chapter 2)
+
+## Also good to know
+
+- `dispatch_refund` never reads `max_retries` or `timeout_seconds`: it always allows three calls and never stops a hanging one. Set a timeout in `generate`.

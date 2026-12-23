@@ -20,3 +20,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-5.13` writes `lst_5_13.py`. Then `from lst_5_13 import reflection_evaluator_node`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-5-11) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch05/lst-5.13.py](../chapters/ch05/lst-5.13.py) (chapter 5)
+
+## Also good to know
+
+- The costs use fixed prices: $0.10 and $0.50 per million tokens. Put in the current prices of your model.

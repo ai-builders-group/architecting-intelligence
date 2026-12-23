@@ -16,3 +16,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.34` writes `lst_9_34.py`. Then `from lst_9_34 import TopicShiftDetector, SummarizationRateLimiter`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-31).
 - **File:** [chapters/ch09/lst-9.34.py](../chapters/ch09/lst-9.34.py) (chapter 9)
+
+## Also good to know
+
+- The pause and the hourly limit are counted in one process and start again after a restart. With several processes, keep them in a shared store.

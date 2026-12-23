@@ -2,6 +2,10 @@
 
 Defines timestamped event signals with deterministic content hashes and batch summaries with centroid embeddings and sample event references.
 
+## Known problems
+
+- **11.12** leaves `metadata` and `event_id` out of `content_hash`. If two events of the same moment differ only there, **11.13** drops the second, for example the same error in two tenants. Put what tells them apart into `source` or `content`.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

@@ -13,3 +13,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-13.3` writes `lst_13_3.py`. Then `from lst_13_3 import build_fixture, classify_attempt`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-13-3).
 - **File:** [chapters/ch13/lst-13.3.txt](../chapters/ch13/lst-13.3.txt) (chapter 13)
+
+## Also good to know
+
+- Nobody signs the oracle's observation: whoever builds an attempt can write it. Take it only from your oracle, over a channel that the target can't reach.
+- The limit on attempts holds only if you keep `LoopState` yourself and put the stored one into each attempt.

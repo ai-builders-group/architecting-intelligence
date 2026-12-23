@@ -13,3 +13,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-10.1` writes `lst_10_1.py`. Then `from lst_10_1 import ChildChunk, ParentDocument`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-8).
 - **File:** [chapters/ch10/lst-10.1.py](../chapters/ch10/lst-10.1.py) (chapter 10)
+
+## Also good to know
+
+- These models drop `tenant_id` and `acl_groups` without an error. Store both in columns of their own: [lst-10.3](lst-10.3.md) filters by them.

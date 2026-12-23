@@ -2,6 +2,10 @@
 
 Defines frozen proposal components, computes a content hash, and binds approval decisions to that hash.
 
+## Known problems
+
+- **7.6** leaves `financial_impact`, `approver_ids` and `requested_by` out of `content_hash`: if one of them changes, the old approval stays valid. Add whatever your approval depends on.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

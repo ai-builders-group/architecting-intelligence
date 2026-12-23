@@ -16,3 +16,9 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-16.3` writes `lst_16_3.py`. Then `from lst_16_3 import RejectionSamplingPipeline`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-16-3).
 - **File:** [chapters/ch16/lst-16.3.py](../chapters/ch16/lst-16.3.py) (chapter 16)
+
+## Also good to know
+
+- Give every `TrainingPrompt` its own fixed `prompt_id`. The default is random, so a second run changes `record_hash`, and your store takes the same pair twice.
+- The teacher stops at 2,048 tokens, and no setting changes that. Let your `LLMClient` raise an error when a reply reaches the limit, or cut-off answers get into the training.
+- `dataset_version` and `pipeline_id` aren't in the dataset you get back. Store them with it.

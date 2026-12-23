@@ -2,6 +2,10 @@
 
 Defines thought steps and agent state for planning, acting, observing, critique, retry tracking, tool results, and resource accounting.
 
+## Known problems
+
+- **5.8** only stores `available_tools` and `tool_results`. Before each call, your agent has to check the list and look for an earlier result itself. Otherwise any tool can run, and a repeated call runs twice.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

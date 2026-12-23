@@ -14,3 +14,9 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-4.11` writes `lst_4_11.py`. Then `from lst_4_11 import RobustRouter, RouterConfig`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-11).
 - **File:** [chapters/ch04/lst-4.11.py](../chapters/ch04/lst-4.11.py) (chapter 4)
+
+## Also good to know
+
+- `HUMAN_QUEUE` sends nothing to anybody: your code has to put the decision in front of a person.
+- The error rate counts all requests since the start. After a long healthy time, an outage opens the circuit very late: count a recent window instead.
+- `max_retries` is never read: a failed or slow call goes straight to the fallback.

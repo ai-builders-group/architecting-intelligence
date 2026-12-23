@@ -2,6 +2,10 @@
 
 Saves the current state through an asynchronous human tool and requests approval for an action plan.
 
+## Known problems
+
+- **7.23 and 7.25** don't store the action: the checkpoint holds only the state. After the approval, nothing knows what to run, and no error says so. Store the action with the run.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
@@ -13,3 +17,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-7.23` writes `lst_7_23.py`. Then `from lst_7_23 import CoPilotSupervisor`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-23).
 - **File:** [chapters/ch07/lst-7.23.py](../chapters/ch07/lst-7.23.py) (chapter 7)
+
+## Also good to know
+
+- `None` means only that the request was sent, not that it was rejected, whatever the docstring says.

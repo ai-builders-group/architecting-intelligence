@@ -4,6 +4,7 @@ Models training provenance, evaluation gates, and deployment state, with endpoin
 
 ## Known problems
 
+- **16.9** rolls out without reading the evaluation: a model that failed it, or was trained on contaminated data, still goes to all users. Before `deploy_model`, check that `overall_verdict` is `PASSED`, that harness and job belong together, and that `is_decontaminated` is true. Refuse a harness with a test whose `passed` is `None` too: the verdict ignores it.
 - **16.9** looks at the errors only after the minimum time and the minimum number of requests of a phase. With the policy in 16.10, a failing model keeps half of the traffic for at least 24 hours and until it has had 50,000 requests. At full traffic, it keeps all of it until 100,000 requests. Set an alert on the error rate. When it fires, stop the rollout job first, then roll back by hand. Latency, quality and a metrics endpoint that doesn't answer aren't looked at earlier either. By hand means: set `green_pct` to 0 where your router reads it, raise the stored `version` by one, and check that no request reaches the new model. Don't simply start the job again: it begins at SHADOW and rolls out once more.
 - **16.9** doesn't store the rollout state yet: `_upsert_deployment_with_version_check` raises until you run its query with your own database client, and until then no traffic moves.
 
@@ -23,3 +24,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-16.9` writes `lst_16_9.py`. Then `from lst_16_9 import deploy_model, ModelDeployment, TrainingJob, EvalHarness`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-16-9).
 - **File:** [chapters/ch16/lst-16.9.py](../chapters/ch16/lst-16.9.py) (chapter 16)
+
+## Also good to know
+
+- If the rollout job stops, `green_pct` stays as it is, and nothing watches the model. Set an alert on that, and then set `green_pct` to 0 by hand.
+- `request_count` and `error_count` must cover only the current phase. Totals since the start reach the required number at once, and old traffic hides new errors.

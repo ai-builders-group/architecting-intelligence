@@ -12,3 +12,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.5` writes `lst_9_5.py`. Then `from lst_9_5 import ConfidenceCalibrator, ImageQualityMetrics`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-5).
 - **File:** [chapters/ch09/lst-9.5.py](../chapters/ch09/lst-9.5.py) (chapter 9)
+
+## Also good to know
+
+- An image without DPI data counts as 72 DPI, so in [lst-9.3](lst-9.3.md) every such page goes to the tiebreaker and to a person. Set the real DPI on the image first.

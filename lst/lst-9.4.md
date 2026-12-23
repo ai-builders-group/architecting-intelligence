@@ -6,6 +6,7 @@ Checks table totals, requests correction for discrepancies, and escalates extrac
 
 - **9.3 and 9.4** can accept a table that contains a wrong figure (for example, in a row that doesn't add up when no column heading contains "Total", or a total that is off by less than 1%), or that lacks a cell only one model read. They read only the first table on a page. They don't accept a correct table that has a subtotal row or no totals row: 9.3 marks it `escalated`, and 9.4 raises `HumanEscalationRequired`.
 - Don't use 9.3 and 9.4 on real invoices or other financial documents without your own checks.
+- **9.4** checks only the sums after `reflection_fn`, which can change figures or drop rows until they fit. Compare its table with the first reading before you accept it.
 
 ## Use it
 

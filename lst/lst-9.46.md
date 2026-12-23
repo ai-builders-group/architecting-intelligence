@@ -11,3 +11,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
 - **Use it in your code:** `python tools/get_listing.py lst-9.46` writes `lst_9_46.py`. Then `from lst_9_46 import MemoryTraceCollector`.
 - **File:** [chapters/ch09/lst-9.46.py](../chapters/ch09/lst-9.46.py) (chapter 9)
+
+## Also good to know
+
+- Fill `l3_query_embedding`, `l3_candidates_count` and `l3_returned_count` yourself: nothing here does.
+- A second `record_eviction` overwrites the first, and an envelope from the archive is recorded only with the ID of its anchor message.

@@ -15,3 +15,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-3.14` writes `lst_3_14.py`. Then `from lst_3_14 import ReasoningEngine, LLMClient`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-3-13).
 - **File:** [chapters/ch03/lst-3.14.py](../chapters/ch03/lst-3.14.py) (chapter 3)
+
+## Also good to know
+
+- A timeout comes back as an answer too, one that begins with `[TIMEOUT]`: check `timed_out` as well.
+- The default `max_thoughts=4` leaves the tree three roots and one child. Three full levels with three branches need 39.

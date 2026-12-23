@@ -2,6 +2,10 @@
 
 Defines page, table, cell, and bounding box models with numeric parsing, spatial matching, and total verification methods.
 
+## Known problems
+
+- **9.2** accepts a total that is off by up to 1%: 10,000 on 1,000,000. Lower `tolerance` in both sum checks before you use it for money.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

@@ -15,3 +15,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-7.14` writes `lst_7_14.py`. Then `from lst_7_14 import HumanTool, HumanInterruptSignal`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-14).
 - **File:** [chapters/ch07/lst-7.14.py](../chapters/ch07/lst-7.14.py) (chapter 7)
+
+## Also good to know
+
+- The deadline is checked only when `execute` runs again. Let a job resume overdue runs, or an unanswered proposal stays open for ever.

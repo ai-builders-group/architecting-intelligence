@@ -12,3 +12,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-15.6` writes `lst_15_6.py`. Then `from lst_15_6 import fine_tuning_decision_tree, DecisionTreeInput`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-15-4).
 - **File:** [chapters/ch15/lst-15.6.py](../chapters/ch15/lst-15.6.py) (chapter 15)
+
+## Also good to know
+
+- Serving the fine-tuned model is priced at $0.0002 per query, and no input changes that. Set the default of `ft_cost_per_query_usd` to your price.

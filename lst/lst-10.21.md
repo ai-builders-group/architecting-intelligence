@@ -16,3 +16,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Check that it loads:** `python chapters/ch10/lst-10.21.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-10.21` writes `lst_10_21.py`. Then `from lst_10_21 import TripleWrite`.
 - **File:** [chapters/ch10/lst-10.21.py](../chapters/ch10/lst-10.21.py) (chapter 10)
+
+## Also good to know
+
+- The same ID with another label becomes a second node. Decide on one label for each entity before you write.

@@ -17,3 +17,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-6.11` writes `lst_6_11.py`. Then `from lst_6_11 import ContentModerationWorkflow, invoke_llm_with_retry`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-6-11) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch06/lst-6.11.py](../chapters/ch06/lst-6.11.py) (chapter 6)
+
+## Also good to know
+
+- Check the length before you start the workflow: near 100,000 characters, the validation fails inside it, and Temporal repeats that step without end.

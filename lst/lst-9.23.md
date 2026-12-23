@@ -2,6 +2,10 @@
 
 Replays document events, applies tombstones, parks erased records, and stops at the offset of an ordinary processing failure.
 
+## Known problems
+
+- **9.23** calls `read_from_offset` once. If your reader returns only one batch, the replay ends there and reports success, and the rest is missing from the index. Let the reader go on to the end of the log.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

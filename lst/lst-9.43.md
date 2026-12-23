@@ -15,3 +15,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-9.43` writes `lst_9_43.py`. Then `from lst_9_43 import HysteresisSemanticLRU, Message`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-43).
 - **File:** [chapters/ch09/lst-9.43.py](../chapters/ch09/lst-9.43.py) (chapter 9)
+
+## Also good to know
+
+- `pin_retrieved_envelopes` and `pin_duration_turns` are never read here. Set the length in `RetrievalWindow` ([lst-9.44](lst-9.44.md)).

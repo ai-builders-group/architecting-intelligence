@@ -11,3 +11,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **You add:** `generate_event_id` and `upload_to_blob_storage`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-6-1).
 - **File:** [chapters/ch06/lst-6.1.py](../chapters/ch06/lst-6.1.py) (chapter 6)
+
+## Also good to know
+
+- Every stored event is labelled `llm_invoked`, results of activities too. Pass the type in.

@@ -13,3 +13,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-1.8` writes `lst_1_8.py`. Then `from lst_1_8 import L0Agent, ChatbotInput`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch01/lst-1.8.py](../chapters/ch01/lst-1.8.py) (chapter 1)
+
+## Also good to know
+
+- `tokens_used` is fixed at 150. Return your model's own count, or your costs are wrong.
+- `context_limit` is checked but never used: apply it in your model call.

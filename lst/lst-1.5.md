@@ -12,3 +12,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-1.5` writes `lst_1_5.py`. Then `from lst_1_5 import assert_semantic_match, semantic_similarity`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-1-3).
 - **File:** [chapters/ch01/lst-1.5.py](../chapters/ch01/lst-1.5.py) (chapter 1)
+
+## Also good to know
+
+- The model reads only the first 256 word pieces. Compare long texts in parts, or a difference near the end goes unnoticed.

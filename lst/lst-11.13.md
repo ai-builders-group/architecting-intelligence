@@ -2,6 +2,10 @@
 
 Stores unit-length event embeddings in a Faiss index, skips duplicate hashes, filters search results by time, and returns cosine similarity clamped to [0, 1].
 
+## Known problems
+
+- **11.12** leaves `metadata` and `event_id` out of `content_hash`. If two events of the same moment differ only there, **11.13** drops the second, for example the same error in two tenants. Put what tells them apart into `source` or `content`.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
@@ -12,3 +16,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-11.13` writes `lst_11_13.py`. Then `from lst_11_13 import HotBuffer`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-11-13).
 - **File:** [chapters/ch11/lst-11.13.py](../chapters/ch11/lst-11.13.py) (chapter 11)
+
+## Also good to know
+
+- `search` never finds events older than `ttl_hours`, although `add` returns `True` for them. Send older events to your archive.

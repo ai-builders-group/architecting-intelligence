@@ -2,6 +2,10 @@
 
 Posts proposal details and approval or rejection buttons that reference the displayed proposal to a Slack webhook, and resolves a click only against the proposal still pending.
 
+## Known problems
+
+- **7.17 and 7.18** show an unknown cost as $0.00, so the approver thinks that the action is free. Print `unknown` if `estimated_cost` is `None`.
+
 ## Use it
 
 First [get the repository](../README.md#get-the-repository). The commands run in its top folder.

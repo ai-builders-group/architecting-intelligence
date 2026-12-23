@@ -12,3 +12,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Use it in your code:** `python tools/get_listing.py lst-4.4` writes `lst_4_4.py`. Then `from lst_4_4 import NRBCalculator, TaskProfile`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-4).
 - **File:** [chapters/ch04/lst-4.4.txt](../chapters/ch04/lst-4.4.txt) (chapter 4)
+
+## Also good to know
+
+- The defaults can decide the result: $0.10 per second of waiting and $0.05 per failure. Set latency cost, fallback overhead and router cost to your own values.
