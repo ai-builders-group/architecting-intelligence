@@ -14,6 +14,8 @@
 
 **Canary check (13.4).** Arguments that JSON can't write were turned into text first, so a canary inside a Python object could pass. *Affected:* anyone whose rows hold such objects in `tool_call_args`. Rows loaded from JSON were never affected. *Do:* copy it and run your attack suite again. A row like that now fails the build without naming a case: write its arguments as plain JSON values.
 
+**Event time (11.12).** An event or a batch without a time zone was accepted, and the first search that met it stopped with a `TypeError`. *Affected:* anyone who creates events from times without a zone. *Do:* copy it and give every time a zone. A time without one is now refused with a `ValidationError`.
+
 ## December 2026
 
 If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. "A repaired copy" means that you had already fixed what stopped the old file from running.

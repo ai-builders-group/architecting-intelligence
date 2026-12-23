@@ -1,7 +1,6 @@
 # --8<-- [start:lst-11.12]
 # src/08_retrieval_topology/signal_schemas.py
-from pydantic import BaseModel, Field
-from datetime import datetime
+from pydantic import AwareDatetime, BaseModel, Field
 from typing import Literal
 import hashlib
 import json
@@ -9,7 +8,8 @@ import json
 class EventSignal(BaseModel):
     """The atomic unit of a temporal event stream."""
     event_id: str = Field(description="UUIDv7 (time-sortable)")
-    timestamp: datetime = Field(description="Event emission time (ISO 8601, UTC)")
+    timestamp: AwareDatetime = Field(
+        description="Event emission time (ISO 8601, UTC)")
     source: str = Field(
         description="Origin system (e.g., 'k8s-cluster-1', 'trade-feed')")
     event_type: Literal["log", "metric", "trace", "alert", "transaction"]
@@ -40,8 +40,8 @@ class EventSignal(BaseModel):
 class SignalBatch(BaseModel):
     """A compressed representation of N similar events."""
     batch_id: str
-    start_time: datetime
-    end_time: datetime
+    start_time: AwareDatetime
+    end_time: AwareDatetime
     event_count: int
     summary: str = Field(description="LLM-generated abstract of the batch")
     representative_embedding: list[float] = Field(description="Centroid of batch vectors")
