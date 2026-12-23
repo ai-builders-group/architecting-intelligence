@@ -29,12 +29,13 @@ class StreamRetriever:
     ) -> list[tuple[EventSignal | SignalBatch, float]]:
         """Parallel retrieval with time-weighted fusion."""
         
-        # Parallel fetch
+        # Parallel fetch. Each tier returns five times top_k (illustrative):
+        # the blend can lift an item that similarity alone ranks below the cut
         hot_task = asyncio.to_thread(
-            self.hot.search, query_embedding, top_k=top_k,
+            self.hot.search, query_embedding, top_k=top_k * 5,
             time_window_minutes=time_window_minutes
         )
-        cold_task = self._fetch_cold(query_embedding, top_k=top_k,
+        cold_task = self._fetch_cold(query_embedding, top_k=top_k * 5,
                                      time_window_minutes=time_window_minutes)
         
         hot_results, cold_results = await asyncio.gather(hot_task, cold_task)

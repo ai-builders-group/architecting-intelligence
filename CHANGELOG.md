@@ -16,6 +16,8 @@
 
 **Event time (11.12).** An event or a batch without a time zone was accepted, and the first search that met it stopped with a `TypeError`. *Affected:* anyone who creates events from times without a zone. *Do:* copy it and give every time a zone. A time without one is now refused with a `ValidationError`.
 
+**Recent items in stream search (11.15).** Both stores were asked for only `top_k` items by similarity, so a fresh item just below that cut never got its time weight. *Affected:* everyone who uses it. *Do:* copy it. It now asks each store for five times `top_k` and still returns `top_k`. Choose the factor for your data.
+
 ## December 2026
 
 If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. "A repaired copy" means that you had already fixed what stopped the old file from running.
