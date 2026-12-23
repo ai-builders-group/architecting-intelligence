@@ -15,5 +15,5 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **You add:** The result rows of your own attack suite, with `tool_call_args` as plain JSON values.
 - **Check that it loads:** `python chapters/ch13/lst-13.4.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-13.4` writes `lst_13_4.py`. Then `from lst_13_4 import ci_gate`.
-- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-13-4).
+- **Copied it before?** What changed and what to do: [December 23, 2026, second version](../CHANGELOG.md#entry-13-4).
 - **File:** [chapters/ch13/lst-13.4.py](../chapters/ch13/lst-13.4.py) (chapter 13)

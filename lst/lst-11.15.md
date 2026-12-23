@@ -15,7 +15,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - The job that fills this table from older events: no file here does. Without it, the search finds no history, without an error.
   - A `time_window_minutes` that reaches back far enough: the default is 60, for the history too.
 - **Use it in your code:** `python tools/get_listing.py lst-11.15` writes `lst_11_15.py`. Then `from lst_11_15 import StreamRetriever`.
-- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-11-15) and [December 23, 2026](../CHANGELOG.md#entry-11-13).
+- **Copied it before?** What changed and what to do: [December 23, 2026, second version](../CHANGELOG.md#entry-11-15) and [December 23, 2026](../CHANGELOG.md#entry-11-13).
 - **File:** [chapters/ch11/lst-11.15.py](../chapters/ch11/lst-11.15.py) (chapter 11)
 
 ## Also good to know

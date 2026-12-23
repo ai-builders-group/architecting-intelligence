@@ -21,5 +21,5 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - A reaction to the status `manual_resolution`: a person refused the undo, and the charges remain.
   - A Temporal worker that registers the workflow and all these activities. No file here contains one.
 - **Use it in your code:** `python tools/get_listing.py lst-6.18` writes `lst_6_18.py`. Then `from lst_6_18 import HighValueSaga`.
-- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-6-18) and [December 23, 2026](../CHANGELOG.md#entry-6-14).
+- **Copied it before?** What changed and what to do: [December 23, 2026, second version](../CHANGELOG.md#entry-6-18) and [December 23, 2026](../CHANGELOG.md#entry-6-14).
 - **File:** [chapters/ch06/lst-6.18.py](../chapters/ch06/lst-6.18.py) (chapter 6)

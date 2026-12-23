@@ -19,5 +19,5 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - Tenant and `acl_groups` from the signed-in session, never from the request.
   - Groups for each parent document: only those that may read all of it.
 - **Use it in your code:** `python tools/get_listing.py lst-10.5` writes `lst_10_5.py`. Then `from lst_10_5 import corrective_rag_pipeline`.
-- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-10-4-2) and [December 23, 2026](../CHANGELOG.md#entry-10-3).
+- **Copied it before?** What changed and what to do: [December 23, 2026, second version](../CHANGELOG.md#entry-10-4-2) and [December 23, 2026](../CHANGELOG.md#entry-10-3).
 - **File:** [chapters/ch10/lst-10.5.py](../chapters/ch10/lst-10.5.py) (chapter 10)

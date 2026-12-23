@@ -20,7 +20,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - A later expiry in `degraded_grant` if a degraded agent should still read: `lease_not_after=now` ends its grant at once.
 - **Check that it loads:** `python chapters/ch12/lst-12.9.txt` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-12.9` writes `lst_12_9.py`. Then `from lst_12_9 import AuthorityEnforcementLayer, AuthorityStore`.
-- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-12-9).
+- **Copied it before?** What changed and what to do: [December 23, 2026, second version](../CHANGELOG.md#entry-12-9).
 - **File:** [chapters/ch12/lst-12.9.txt](../chapters/ch12/lst-12.9.txt) (chapter 12)
 
 ## Also good to know

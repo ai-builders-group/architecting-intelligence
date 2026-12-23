@@ -13,5 +13,5 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - One time zone for all dates: the default end is in UTC, while [lst-9.17](lst-9.17.md) returns dates without a zone.
 - **Check that it loads:** `python chapters/ch09/lst-9.16.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-9.16` writes `lst_9_16.py`. Then `from lst_9_16 import FilterableMetadata, DepartmentMapper`.
-- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-9-16).
+- **Copied it before?** What changed and what to do: [December 23, 2026, second version](../CHANGELOG.md#entry-9-16).
 - **File:** [chapters/ch09/lst-9.16.py](../chapters/ch09/lst-9.16.py) (chapter 9)
