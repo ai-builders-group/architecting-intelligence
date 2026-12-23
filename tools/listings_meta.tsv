@@ -47,7 +47,7 @@ lst-6.5	Transaction approval workflow	Coordinates risk scoring and model justifi
 lst-6.11	Typed model activity with retries	Defines validated model requests and responses, handles retryable API errors, and uses the activity in a content-moderation workflow.
 lst-6.14	Saga orchestration with reverse compensation	Executes saga activities sequentially, compensates completed steps and a non-final in-flight step in reverse order, escalates an unresolved final step for reconciliation, and escalates compensation failures.
 lst-6.15	Flight booking and cancellation activities	Defines Temporal activities that call booking and cancellation endpoints with derived idempotency keys and return booking or refund details.
-lst-6.18	Human approval for saga compensation	Extends saga compensation with approval for high-value or unpriced steps, bounded notifications, timeout escalation, continued waiting, a caller-identifier allowlist, and a manual-resolution report on rejection.
+lst-6.18	Human approval for saga compensation	Extends saga compensation with approval for high-value or unpriced steps, bounded notifications, repeated pages until a person decides, a caller-identifier allowlist, and a manual-resolution report on rejection.
 lst-7.1	Confidence based escalation policy	Routes proposals to human review when validation, entropy, tool ambiguity, or novelty signals exceed policy limits.
 lst-7.2	Human review admission control	Uses a token bucket to admit low confidence escalations only when review capacity is available.
 lst-7.4	Human review with backpressure	Outlines a review node that rejects saturated queues and returns approval, rejection, or timeout responses.

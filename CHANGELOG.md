@@ -8,6 +8,8 @@
 
 **Drift monitor (16.2).** A failed measurement was labelled `nominal`. *Affected:* everyone who acts on `severity`. *Do:* copy it, handle the new value `unknown`, and alert on it. Check past releases where `kl_divergence` was missing or 0.0. An empty list of texts raises `RuntimeError`.
 
+**Approval before a costly undo (6.18).** A page that failed was never sent again, so a run could wait for ever without a person knowing. *Affected:* everyone who uses it. *Do:* look for runs that wait for an approval, and tell a person about each. Then copy it. Runs that already wait can't replay on the new code: let them finish on the old workers, or guard the change with `workflow.patched`.
+
 ## December 2026
 
 If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. "A repaired copy" means that you had already fixed what stopped the old file from running.

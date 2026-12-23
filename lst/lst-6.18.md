@@ -1,6 +1,6 @@
 # Human approval for saga compensation (lst-6.18)
 
-Extends saga compensation with approval for high-value or unpriced steps, bounded notifications, timeout escalation, continued waiting, a caller-identifier allowlist, and a manual-resolution report on rejection.
+Extends saga compensation with approval for high-value or unpriced steps, bounded notifications, repeated pages until a person decides, a caller-identifier allowlist, and a manual-resolution report on rejection.
 
 - **Chapter:** 06
 - **Class:** Needs service temporal

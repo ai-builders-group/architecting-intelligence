@@ -3,6 +3,9 @@ import asyncio  # continues lst-6.14, which has the other imports
 
 APPROVERS = frozenset({"ops-lead", "finance-lead"})  # illustrative ids
 APPROVAL_ABOVE_USD = 10_000  # compensation above this needs a human
+ESCALATE_AFTER = timedelta(hours=1)  # no decision yet: page
+REMIND_AFTER = timedelta(hours=4)  # still none: page again
+RESEND_AFTER = timedelta(minutes=15)  # the last page failed: try sooner
 
 
 def step_cost(step: SagaStep) -> Optional[float]:
@@ -42,27 +45,25 @@ class HighValueSaga(SagaOrchestrator):
         if total_cost is not None and total_cost <= APPROVAL_ABOVE_USD:
             return await super()._compensate()
         
-        await self._notify("notify_human", {
+        told = await self._notify("notify_human", {
             "saga_id": self.saga.saga_id,
             "compensation_cost": total_cost,
             "steps": [s.name for s in completed]
         })
         
-        # Wait for approval signal (timeout after 1 hour)
-        try:
-            await workflow.wait_condition(
-                lambda: self.human_approved is not None,
-                timeout=timedelta(hours=1)
-            )
-        except asyncio.TimeoutError:
-            await self._notify("escalate_compensation", {
-                "saga_id": self.saga.saga_id,
-                "compensation_cost": total_cost
-            })
-            # Returning here would close the workflow as Completed with the
-            # charges outstanding: keep waiting, then compensate
-            await workflow.wait_condition(
-                lambda: self.human_approved is not None)
+        # Returning without a decision would close the workflow as Completed
+        # with the charges outstanding: page until a person decides
+        wait = ESCALATE_AFTER if told else RESEND_AFTER
+        while self.human_approved is None:
+            try:
+                await workflow.wait_condition(
+                    lambda: self.human_approved is not None, timeout=wait)
+            except asyncio.TimeoutError:
+                told = await self._notify("escalate_compensation", {
+                    "saga_id": self.saga.saga_id,
+                    "compensation_cost": total_cost
+                })
+                wait = REMIND_AFTER if told else RESEND_AFTER
         
         if not self.human_approved:
             logger.critical(
@@ -77,7 +78,7 @@ class HighValueSaga(SagaOrchestrator):
         return await super()._compensate()
     
     async def _notify(self, activity: str, payload: dict[str, Any]) -> bool:
-        """Bounded: a down channel is logged and the decision wait goes on."""
+        """Bounded: a down channel is logged, and False makes the caller try again."""
         try:
             await workflow.execute_activity(
                 activity,
