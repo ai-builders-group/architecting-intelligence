@@ -4,7 +4,7 @@ Saves and loads serialized agent state, checks expected versions for concurrent 
 
 ## Known problems
 
-- **5.19** has no tenant filter: `list_pending_human_reviews` returns the rows of every tenant, and `load` takes any `execution_id`. Add a tenant column, and filter both by the signed-in tenant.
+- **5.19** has no tenant filter: `list_pending_human_reviews` returns the rows of every tenant, and `load` takes any `execution_id`. Add a tenant column, fill it in `save`, and filter both by the signed-in tenant.
 - **5.19** needs a PostgreSQL driver that `requirements/postgres.txt` doesn't install: `psycopg[binary]` with SQLAlchemy 2.1 or newer, `psycopg2-binary` with 2.0.
 
 ## Use it

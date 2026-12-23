@@ -4,7 +4,7 @@ Outlines checkpoint creation, review notifications, caller authorization, and du
 
 ## Known problems
 
-- **7.21** makes a new checkpoint and a new link on every call of `ask_human`. If your run is retried, the same action can be approved twice and then runs twice. Call it once for each proposal.
+- **7.21** makes a new checkpoint and a new link on every call of `ask_human`. If your run is retried, the same action can be approved twice and then runs twice. Note with the run that you have asked, and don't ask again when it's repeated.
 
 ## Use it
 

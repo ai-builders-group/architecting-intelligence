@@ -4,7 +4,7 @@ Configures shadow, canary, and later rollout phases with traffic percentages, mi
 
 ## Known problems
 
-- **16.9** looks at the errors only after the minimum time and the minimum number of requests of a phase. With the policy in 16.10, a failing model keeps half of the traffic for at least 24 hours and until it has had 50,000 requests. At full traffic, it keeps all of it until 100,000 requests. Set an alert on the error rate. When it fires, stop the rollout job first, then roll back by hand. Latency, quality and a metrics endpoint that doesn't answer aren't looked at earlier either. By hand means: set `green_pct` to 0 where your router reads it, raise the stored `version` by one, and check that no request reaches the new model. Don't simply start the job again: it begins at SHADOW and rolls out once more.
+- **16.9** looks at the errors only after the minimum time and the minimum number of requests of a phase. With the policy in 16.10, a failing model keeps half of the traffic for at least 24 hours and until it has had 50,000 requests. At full traffic, it keeps all of it until 100,000 requests. Set an alert on the error rate. When it fires, stop the rollout job first, then roll back by hand. Latency and quality aren't looked at earlier either, and a metrics endpoint that doesn't answer is noticed only after the minimum time. By hand means: set `green_pct` to 0 where your router reads it, raise the stored `version` by one, and check that no request reaches the new model. Don't simply start the job again: it begins at SHADOW and rolls out once more.
 
 ## Use it
 

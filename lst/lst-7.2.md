@@ -4,7 +4,7 @@ Uses a token bucket to admit low confidence escalations only when review capacit
 
 ## Known problems
 
-- **7.2** also answers `False` when the queue is full, and that looks like "no review needed". Before you run an action on a `False`, compare its confidence with your threshold.
+- **7.2** also answers `False` when the queue is full, and that looks like "no review needed". Run an action on a `False` only if its confidence reaches your threshold and your own risk rules don't require a review. Otherwise refuse it.
 
 ## Use it
 

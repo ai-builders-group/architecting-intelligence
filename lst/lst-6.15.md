@@ -4,7 +4,7 @@ Defines Temporal activities that call booking and cancellation endpoints with de
 
 ## Known problems
 
-- **6.15** returns normally for `non_refundable` and `travel_credit`, so **6.14** reports `compensated` although the money isn't back. Check the status, and send these two to a person.
+- **6.15** returns normally for `non_refundable` and `travel_credit`, so **6.14** reports `compensated` although the money isn't back. 6.14 doesn't look at what an undo returns. Let yours raise a non-retryable error for these two: then 6.14 reports `compensation_failed` and calls `escalate_to_human`.
 
 ## Use it
 

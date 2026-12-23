@@ -93,7 +93,7 @@ lst-9.21	Document lifecycle ingestion events	Defines frozen document events with
 lst-9.22	Event driven document embedding processor	Chunks and embeds document events, upserts tenant scoped chunks, removes stale content, and handles deletions and destroyed keys.
 lst-9.23	Event log replay controller	Replays document events, applies tombstones, parks erased records, and stops at the offset of an ordinary processing failure.
 lst-9.24	Ingestion event metrics wrapper	Wraps event processing to report ingestion lag and success or failure counters while preserving raised errors.
-lst-9.25	Merkle tree document delta detection	Compares stored section hashes with new chunks and returns processing, preservation, and deletion groups while updating the stored tree.
+lst-9.25	Merkle tree document delta detection	Compares stored section hashes with new chunks and returns processing, preservation, and deletion groups with the new tree to store.
 lst-9.27	Redis rate limiting with local fallback	Uses Redis counters for shared limits and a bounded local token bucket when Redis fails, rejecting requests after timeout.
 lst-9.29	Context layers and token budgets	Defines context priorities and token reservations, counts tokens, and checks whether an allocation fits the model window.
 lst-9.30	Dynamic context allocation	Packs retrieval results, history, and scratchpad content by priority and relevance while tracking token utilization and evictions.

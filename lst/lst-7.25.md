@@ -4,7 +4,7 @@ Combines verifier consensus, circuit breaker routing, load shedding, autonomous 
 
 ## Known problems
 
-- **7.25** decides only by the vote of the verifiers: it never reads `policy` or the confidence score. An action far below your threshold runs by itself if they agree. Apply 7.1 first.
+- **7.25** decides only by the vote of the verifiers: it never reads `policy` or the confidence score. An action far below your threshold runs by itself if they agree. Ask `should_escalate` of 7.1 first, from a file of its own because both define `ConfidenceSignals`, and send what it flags to a person instead of to 7.25.
 - **7.26** lets every unflagged action run by itself, in co-pilot mode too: `gate` ignores that mode, so it changes nothing in **7.25**. When `get_mode()` says `copilot`, send everything to a person yourself.
 - **7.23 and 7.25** don't store the action: the checkpoint holds only the state. After the approval, nothing knows what to run, and no error says so. Store the action with the run.
 
@@ -18,7 +18,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **You add:**
   - Everything that [lst-7.21](lst-7.21.md) leaves to you.
   - `_verify_single` in [lst-7.24](lst-7.24.md).
-  - An `AgentState` that also has `audit_log` and `tools`, with `tenant_id` and `approver_id` filled in.
+  - An `AgentState` that also has `audit_log` and `tools`, with `tenant_id` and `approver_id` filled in. Declare `tools` with `Field(default_factory=dict, exclude=True)`: otherwise the checkpoint can't be saved, and no request goes out. Fill it again after the pause.
   - The pause while a person decides: here the run only gets the status `pending_approval` back.
   - A call of `record_human_decision` for every answer and of `record_expiry` for every request that expires: without them the queue never gets shorter, and shedding never ends.
 - **Use it in your code:** `python tools/get_listing.py lst-7.25` writes `lst_7_25.py`. Then `from lst_7_25 import ExceptionHandlerSupervisor`.

@@ -205,6 +205,14 @@ def index_note(row: Listing, notes: Notes, needs: list[str], warned: bool) -> st
     return text[:1].upper() + text[1:] if not warned else "**Known problem**" + text[17:]
 
 
+def page_tables(repo: Path, ids: set[str]) -> dict[str, str]:
+    """Listing -> what tools/page_tables/<id>.md adds at the end of its page, if there is one."""
+    out = {path.stem: path for path in sorted((repo / "tools/page_tables").glob("*.md"))}
+    if set(out) - ids:
+        raise ValueError("page table for an id not in the inventory")
+    return {item: "\n" + path.read_text(encoding="utf-8") for item, path in out.items()}
+
+
 def by_chapter(rows: list[Listing], warnings: list[tuple[list[str], str]]) -> list[str]:
     """The known problems under one heading per chapter, that of the first listing named."""
     chapter = {row.id: int(row.chapter) for row in rows}
@@ -232,6 +240,7 @@ def build_reader_pages(
         raise ValueError("known problem for an id not in the inventory")
     by_id = {row.id: local_path(repo, row.full_path) for row in rows}
     service_of, log = services(repo), changed(repo)
+    tables = page_tables(repo, ids)
     outputs: dict[str, str] = {}
     table = [
         "# Listings",
@@ -258,7 +267,7 @@ def build_reader_pages(
         outputs[f"lst/{row.id}.md"] = page(
             row, title, what, notes[row.id], earlier, needs, packs, sets, mine,
             log.get(row.id, []), is_python(by_id[row.id]), future,
-        )
+        ) + tables.get(row.id, "")
         table.append(
             f"| {int(row.chapter)} | [{row.id}](lst/{row.id}.md) | {title} "
             f"| [{row.full_path}]({row.full_path}) "

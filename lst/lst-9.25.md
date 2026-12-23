@@ -1,6 +1,6 @@
 # Merkle tree document delta detection (lst-9.25)
 
-Compares stored section hashes with new chunks and returns processing, preservation, and deletion groups while updating the stored tree.
+Compares stored section hashes with new chunks and returns processing, preservation, and deletion groups with the new tree to store.
 
 ## Use it
 
@@ -18,4 +18,4 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 ## Also good to know
 
-- A new embedding model doesn't change the tree, so nothing is embedded again. Delete a document's stored tree before you index it with a new model.
+- A new embedding model doesn't change the tree, so nothing is embedded again. Before you index a document with a new model, delete its chunks from the index, then its stored tree: without the tree, `detect_delta` names nothing to delete.

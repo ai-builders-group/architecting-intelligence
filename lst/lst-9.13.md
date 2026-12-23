@@ -4,7 +4,7 @@ Outlines selecting affected chunks from changed lines, with full invalidation fo
 
 ## Known problems
 
-- **9.13** misses text that was added at the end of a document: no old chunk holds that line, so nothing is indexed again and the addition is never found. Handle added lines yourself.
+- **9.13** misses text that was added at the end of a document, unless the strategy is `contextual_prepend` or `late_chunking`: no old chunk holds that line, so nothing is indexed again and the addition is never found. Handle added lines yourself.
 
 ## Use it
 

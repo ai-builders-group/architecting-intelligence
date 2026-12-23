@@ -14,4 +14,4 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 ## Also good to know
 
-- The breaker of the fallback tier is never asked, so requests go there even while it's open. Add a second fallback, or refuse them.
+- An open breaker on the fallback tier stops nothing: requests still go there. Add a second fallback, or refuse them.

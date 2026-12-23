@@ -4,7 +4,7 @@ Chunks and embeds document events, upserts tenant scoped chunks, removes stale c
 
 ## Known problems
 
-- **9.22** doesn't look at the order of events: an older one that arrives late replaces the newer text, or brings a deleted document back. Keep the events of one document in order, and drop any that is older than the last one you applied.
+- **9.22** doesn't look at the order of events: an older one that arrives late replaces the newer text, or brings a deleted document back. Keep the events of one document in order, and drop any that is older than the last one you applied. Remember that time for deleted documents too.
 - **9.22** keeps the chunks that are already indexed when you destroy a document's key: a search still finds them. Send a `DOCUMENT_DELETED` event or call `delete_key` too.
 
 ## Use it

@@ -18,5 +18,5 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 ## Also good to know
 
 - `HUMAN_QUEUE` sends nothing to anybody: your code has to put the decision in front of a person.
-- The error rate counts all requests since the start. After a long healthy time, an outage opens the circuit very late: count a recent window instead.
+- The error rate counts all requests since the start or the last recovery. After a long healthy time, an outage opens the circuit very late: count a recent window instead.
 - `max_retries` is never read: a failed or slow call goes straight to the fallback.

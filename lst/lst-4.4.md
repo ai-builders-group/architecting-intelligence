@@ -15,4 +15,4 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 ## Also good to know
 
-- The defaults can decide the result: $0.10 per second of waiting and $0.05 per failure. Set latency cost, fallback overhead and router cost to your own values.
+- The defaults can decide the result: $0.10 per second of waiting and $0.05 per detected failure (a missed one costs the `C_silent` that you pass). Set latency cost, fallback overhead and router cost to your own values.

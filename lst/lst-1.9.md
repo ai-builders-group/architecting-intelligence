@@ -13,7 +13,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:**
-  - Your own safety check: the one here lets only reversible calls pass.
+  - Your own safety check: the one here looks only at calls that a person changed, and passes the reversible ones. An approved call runs without it.
   - A schema in `PARAMETER_SCHEMAS` for each of your tools: a call without one is refused.
 - **Check that it loads:** `python chapters/ch01/lst-1.9.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-1.9` writes `lst_1_9.py`. Then `from lst_1_9 import L1Agent, ApprovalDecision`.

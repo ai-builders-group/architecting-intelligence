@@ -176,6 +176,18 @@ def test_smaller_points_stand_at_the_bottom():
         assert "- **File:**" in above and "\n## " not in below, listing
 
 
+def test_the_label_table_names_exactly_the_labels_of_the_file():
+    code = source("lst-13.1")
+    page = (REPO / "lst/lst-13.1.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (H\d+) \| (.+) \|$", page, re.M)
+    assert [label for label, _ in rows] == sorted(
+        set(re.findall(r"\bH\d+\b", code)), key=lambda label: int(label[1:])
+    )
+    for label, text in rows:
+        for name in re.findall(r"\w+", " ".join(re.findall(r"`([^`]+)`", text))):
+            assert re.search(rf"\b{name}\b", code), f"{label}: {name}"
+
+
 def test_only_files_that_run_alone_get_a_command():
     for listing, row in ROWS.items():
         page = (REPO / f"lst/{listing}.md").read_text(encoding="utf-8")

@@ -19,6 +19,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - The real check of who approves: the names in `APPROVERS` are examples.
   - The activities `notify_human`, `escalate_compensation` and `escalate_to_human`, which reach a person.
   - A reaction to the status `manual_resolution`: a person refused the undo, and the charges remain.
+  - `data_converter=pydantic_data_converter` from `temporalio.contrib.pydantic`, on the client that starts the saga and on the one that the worker uses: the default converter refuses the time limits of the steps, so the saga doesn't start.
   - A Temporal worker that registers the workflow and all these activities. No file here contains one.
 - **Use it in your code:** `python tools/get_listing.py lst-6.18` writes `lst_6_18.py`. Then `from lst_6_18 import HighValueSaga`.
 - **Copied it before?** What changed and what to do: [December 23, 2026, second version](../CHANGELOG.md#entry-6-18) and [December 23, 2026](../CHANGELOG.md#entry-6-14).
