@@ -1,6 +1,6 @@
 # --8<-- [start:lst-9.16]
 # path/to/metadata_schema.py
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from datetime import datetime, UTC
 from typing import Optional, Literal
 from enum import Enum
@@ -33,6 +33,9 @@ class SourceType(str, Enum):
     API = "api"
     EMAIL = "email"
 
+# "Still in force". Not None: a hard filter drops a chunk whose field is empty
+OPEN_END = datetime(9999, 12, 31, tzinfo=UTC)
+
 class FilterableMetadata(BaseModel):
     """
     Structured metadata optimized for pre-retrieval filtering.
@@ -47,6 +50,11 @@ class FilterableMetadata(BaseModel):
     
     # Temporal Filters
     document_date: datetime = Field(description="When the source was authored")
+    valid_from: Optional[datetime] = Field(
+        default=None,
+        description="First day the content applies; document_date if not given")
+    valid_to: datetime = Field(
+        default=OPEN_END, description="Last day it applies")
     ingested_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     last_modified: Optional[datetime] = None
     
@@ -84,6 +92,12 @@ class FilterableMetadata(BaseModel):
         description="Manually flagged as source of truth"
     )
     security_classification: Literal["public", "internal", "confidential", "restricted"] = "internal"
+    
+    @model_validator(mode="after")
+    def _default_valid_from(self) -> "FilterableMetadata":
+        if self.valid_from is None:  # empty would drop it from every hard filter
+            self.valid_from = self.document_date
+        return self
 
 class DepartmentMapper:
     """

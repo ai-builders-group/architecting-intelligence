@@ -1,5 +1,9 @@
 # Changelog
 
+## Next edition
+
+**Period filters (9.16, 9.17).** A question about the rule that applied in a period found only documents written in it. *Affected:* everyone who filters by date. *Do:* first fill `valid_from` (else the document's date) and `valid_to` (the last day before its successor applies, else 9999-12-31) on every stored chunk, because a hard filter drops chunks without them. Then copy both files together. An upper limit given as a date without a time now covers that whole day.
+
 ## December 2026
 
 If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. "A repaired copy" means that you had already fixed what stopped the old file from running.

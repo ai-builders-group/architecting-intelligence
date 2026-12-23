@@ -1,6 +1,6 @@
 # Versioned metadata and department mapping (lst-9.16)
 
-Defines filterable document metadata and maps department names across schema versions to canonical values.
+Defines filterable document metadata, including when content was written and when it applies, and maps department names across schema versions to canonical values.
 
 - **Chapter:** 09
 - **Class:** Runs on its own

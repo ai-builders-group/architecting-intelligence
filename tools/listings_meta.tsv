@@ -84,7 +84,7 @@ lst-9.11	Chunk provenance and version compatibility	Records chunking, embedding,
 lst-9.12	Blue green index migration sketch	Re-indexes into Green with Blue's pinned parser version and checks each metric's parity against Blue. An empty query set fails. Cutover, dual writes and retiring Blue are in Section 11.5.
 lst-9.13	Partial document update invalidation	Outlines selecting affected chunks from changed lines, with full invalidation for contextual prepending and late chunking.
 lst-9.15	Empirical metadata filter selectivity	Counts individual metadata values and pairwise occurrences to estimate the fraction of documents matching combined filters.
-lst-9.16	Versioned metadata and department mapping	Defines filterable document metadata and maps department names across schema versions to canonical values.
+lst-9.16	Versioned metadata and department mapping	Defines filterable document metadata, including when content was written and when it applies, and maps department names across schema versions to canonical values.
 lst-9.17	Confidence gated metadata filter extraction	Extracts structured filters through an LLM, maps department values, parses dates, and selects hard, soft, or no filtering.
 lst-9.18	Retrieval relevance score calibration	Trains logistic or isotonic calibration on labeled similarities and converts individual or batched scores into relevance probabilities.
 lst-9.19	Context packing by calibrated relevance	Packs retrieval candidates within a token budget using relevance density, recency boosts, and source diversity penalties.

@@ -2,7 +2,7 @@
 # path/to/intent_extractor.py
 from pydantic import BaseModel, Field
 from typing import Optional, Literal
-from datetime import datetime
+from datetime import datetime, timedelta
 from openai import OpenAI
 
 client = OpenAI()
@@ -11,7 +11,9 @@ class ExtractedFilter(BaseModel):
     """
     A single filter predicate extracted from natural language.
     """
-    field: Literal["department", "document_date", "source_type", "author", "security_classification"]
+    field: Literal[
+        "department", "document_date", "valid_from", "valid_to",
+        "source_type", "author", "security_classification"]
     operator: Literal["==", ">=", "<=", "in", "contains"]
     value: str | datetime | list[str]
     confidence: float = Field(ge=0.0, le=1.0, description="Extraction confidence")
@@ -65,7 +67,10 @@ CRITICAL RULES:
 
 Available fields:
 - department: string (canonical names only)
-- document_date: datetime (>=, <=, ==)
+- document_date: datetime (>=, <=, ==). When the document was WRITTEN.
+- valid_from, valid_to: datetime (>=, <=). The period in which its content APPLIES.
+  For "which policy, price or rule applied in <period>" use valid_from <= the last
+  day AND valid_to >= the first day. Don't add document_date: an older one can apply.
 - source_type: pdf | markdown | html | api | email
 - author: string
 - security_classification: public | internal | confidential | restricted
@@ -90,7 +95,7 @@ Available fields:
                                 "items": {
                                     "type": "object",
                                     "properties": {
-                                        "field": {"type": "string", "enum": ["department", "document_date", "source_type", "author", "security_classification"]},
+                                        "field": {"type": "string", "enum": ["department", "document_date", "valid_from", "valid_to", "source_type", "author", "security_classification"]},
                                         "operator": {"type": "string", "enum": ["==", ">=", "<=", "in", "contains"]},
                                         "value": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
                                         "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
@@ -139,9 +144,13 @@ Available fields:
                     f["value"] = canonical if many else canonical[0]
             
             # Parse datetime if needed
-            if f["field"] == "document_date":
+            if f["field"] in ("document_date", "valid_from", "valid_to"):
                 try:
+                    day_only = len(f["value"]) == 10  # "2024-12-31", no time
                     f["value"] = datetime.fromisoformat(f["value"])
+                    if day_only and f["operator"] == "<=":
+                        # Midnight would leave out what is dated later that day
+                        f["value"] += timedelta(days=1, microseconds=-1)
                 except ValueError:
                     f["confidence"] = 0.0  # Parsing failed
             

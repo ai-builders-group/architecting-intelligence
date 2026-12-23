@@ -77,7 +77,6 @@ Known issues:
 - **16.9** doesn't store the rollout state yet: `_upsert_deployment_with_version_check` raises until you run its query with your own database client, and until then no traffic moves.
 - **9.9** refuses a document that is longer than the model can read. Split it first.
 - **10.4** is a stub: until you call your own grader model in `grade_retrieval`, it calls every document relevant, with a confidence of 0.92. Until then 10.5 filters nothing.
-- **9.16 and 9.17** filter by `document_date`, the day a document was written. A question about the rule that applied in a period misses an older rule that was still in force.
 - **16.2** labels a failed measurement `NOMINAL`. Before you rely on the label, check that `kl_divergence` has a value.
 - **16.9** looks at the errors only after the minimum time and the minimum number of requests of a phase. With the policy in 16.10, a failing model keeps half of the traffic for at least 24 hours and until it has had 50,000 requests. At full traffic, it keeps all of it until 100,000 requests. Set an alert on the error rate. When it fires, stop the rollout job first, then roll back by hand.
 - **9.39** counts the queries of its own process only. With 50 processes, each one sees about a fiftieth of the traffic, so the cache reuse and the daily cost in **9.40** come out far too low, and the budget check can pass although you overspend. With several processes, count in a shared store such as Redis.
