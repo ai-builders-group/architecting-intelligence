@@ -58,7 +58,7 @@ async def resume_run(tenant_id: str, workflow_id: str, caller_id: str) -> None:
         raise HTTPException(
             status_code=403, detail="Caller does not own this run"
         )
-    ...  # hand the run back to the graph executor
+    ...  # claim the decision once (see 7.20), then hand the run back to the graph executor
 
 
 def verify_webhook_signature(
