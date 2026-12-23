@@ -6,6 +6,8 @@
 
 **Relevance grader (10.4).** It called every document relevant. *Affected:* everyone who used it, also through 10.5. *Do:* copy it and write `_ask_grader`; until then it raises. Run your evaluation again: nothing was filtered before.
 
+**Drift monitor (16.2).** A failed measurement was labelled `nominal`. *Affected:* everyone who acts on `severity`. *Do:* copy it, handle the new value `unknown`, and alert on it. Check past releases where `kl_divergence` was missing or 0.0. An empty list of texts raises `RuntimeError`.
+
 ## December 2026
 
 If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. "A repaired copy" means that you had already fixed what stopped the old file from running.

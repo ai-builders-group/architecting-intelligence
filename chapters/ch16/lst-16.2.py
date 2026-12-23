@@ -25,13 +25,17 @@ class DriftSeverity(str, Enum):
 
     Thresholds are empirically calibrated; a D_KL > 0.5 on held-out
     pre-training samples is a strong signal of catastrophic forgetting
-    in the interference zone. See ADR-10.3-03 for threshold calibration.
+    in the interference zone. Calibrate the thresholds on your own model.
+
+    UNKNOWN is not a low value: nothing was measured, so it says nothing
+    about drift. Alert on it, and don't release on it.
     """
 
     NOMINAL = "nominal"       # D_KL < 0.1: Within expected fine-tuning variance
     ELEVATED = "elevated"     # 0.1 ≤ D_KL < 0.3: Monitor closely
     WARNING = "warning"       # 0.3 ≤ D_KL < 0.5: Consider reducing learning rate
     CRITICAL = "critical"     # D_KL ≥ 0.5: Halt fine-tuning; replay ratio too low
+    UNKNOWN = "unknown"       # Not measured: kl_divergence is None
 
 
 # ─── Protocols ───────────────────────────────────────────────────────────────
@@ -319,6 +323,13 @@ class KL_DivergenceMonitor:
                 P_base(i) > 0  (by definition: these are top-K of base)
                 P_tuned(i) > 0 (softmax over full vocab is always positive)
             Therefore D_KL is finite and well-defined for all inputs.
+
+        A failed call, or an open circuit breaker, returns kl_divergence None
+        and severity UNKNOWN.
+
+        Raises:
+            RuntimeError: reference_texts is empty, so there is nothing to measure.
+            InferencePermanentError: a model refused for good (auth, schema).
         """
         t_start = time.monotonic()
         if not reference_texts:  # the caller's mistake: 0.0 would say "no drift"
@@ -329,7 +340,7 @@ class KL_DivergenceMonitor:
             return DriftMeasurement(
                 training_step=training_step,
                 kl_divergence=None,
-                severity=DriftSeverity.NOMINAL,  # Assume nominal when blind
+                severity=DriftSeverity.UNKNOWN,  # Blind is not nominal
                 support_size_actual=0,
                 evaluation_latency_ms=0.0,
                 circuit_breaker_open=True,
@@ -410,7 +421,7 @@ class KL_DivergenceMonitor:
             return DriftMeasurement(
                 training_step=training_step,
                 kl_divergence=None,
-                severity=DriftSeverity.NOMINAL,
+                severity=DriftSeverity.UNKNOWN,
                 support_size_actual=0,
                 evaluation_latency_ms=(time.monotonic() - t_start) * 1000.0,
                 circuit_breaker_open=self._circuit_open,

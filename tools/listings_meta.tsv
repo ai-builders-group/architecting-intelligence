@@ -140,7 +140,7 @@ lst-15.4	Fine-tuning breakeven cost model	Compares retrieval and fine-tuning cos
 lst-15.5	Fine-tuning architecture decision record	Validates strategy records with breakeven requirements, LoRA monitoring, failure analysis, observability, and adapter swap constraints.
 lst-15.6	Retrieval versus fine-tuning decision tree	Selects retrieval, LoRA fine-tuning, or RLHF through privacy, volatility, knowledge-type, and economic gates while recording decisions and warnings.
 lst-15.7	SQL dialect fine-tuning decision example	Builds an example SQL dialect decision record with cost estimates, failure risks, monitoring requirements, and deployment constraints.
-lst-16.2	Shared-support KL divergence monitor	Computes shared-support KL divergence between model logits with severity classification, inference retries, and a circuit breaker.
+lst-16.2	Shared-support KL divergence monitor	Computes shared-support KL divergence between model logits with severity classification, inference retries, and a circuit breaker. A failed measurement is `UNKNOWN`, not `NOMINAL`.
 lst-16.3	Synthetic training data rejection sampling	Generates teacher responses, scores candidates with a judge, filters by quality thresholds and a hard safety gate with named rejection reasons, and assembles a hashed distillation dataset.
 lst-16.7	Adapter composition compiler pseudocode	Outlines declaration normalization, dependency graph checks, compatibility validation, and rejection of unsupported operators or recovery cycles.
 lst-16.8	Adapter admission and activation receipts	Validates adapter authority, evidence, and retained artifacts before activation, recording receipts and fencing failed generations.
