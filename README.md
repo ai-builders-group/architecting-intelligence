@@ -1,98 +1,88 @@
 # Architecting Intelligence: Systems Engineering for Production AI Agents and Workflows
 
-Companion code for production AI agents and workflows, covering validation, orchestration, retrieval, and evaluation.
-
-Book updates and early access: https://arizenai.com/architecting-intelligence/?ref=gh-b2-readme#book-signup
+This repository holds the full code for the 148 listings that carry a repository link in the book. The book's other listings are printed there only.
 
 [![Companion checks](https://github.com/ai-builders-group/architecting-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/ai-builders-group/architecting-intelligence/actions/workflows/ci.yml)
 
-## Quickstart
+- **You have a listing number from the book?** Search for it in [LISTINGS.md](LISTINGS.md), for example `lst-6.18`. The number opens its page, the path opens the code.
+- **You copied a listing before?** [CHANGELOG.md](CHANGELOG.md) says what was wrong and what to do now. Sometimes a new copy isn't enough.
+- **You're new here?** Try the example below.
 
-Use a Python 3.12 virtual environment. Then run these three commands:
+## Try it: a valid refund that must not go out
+
+An agent proposes the same $40 refund twice, both times with 92% confidence. Once it may go out. Once the order has only $25 left to refund, and a person has to decide.
+
+You need Python 3.12 or newer, no key and no service:
 
 ```sh
-git clone https://github.com/ai-builders-group/architecting-intelligence.git && cd architecting-intelligence
-pip install -r requirements/quickstart.txt
-python examples/quickstart.py
+git clone https://github.com/ai-builders-group/architecting-intelligence.git
+cd architecting-intelligence
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements/quickstart.txt
+python examples/refund_decision.py
 ```
 
-Output:
+On Windows, use `py -m venv .venv` and `.venv\Scripts\activate` for the third and fourth line.
 
 ```text
-Accepted: user_message='Hello' context_limit=2000
-Invalid input:
-1 validation error for ChatbotInput
-user_message
-  String should have at least 1 character [type=string_too_short, input_value='', input_type=str]
-    For further information visit https://errors.pydantic.dev/2.14/v/string_too_short
+$40 refund, confidence 92%, $100 left to refund
+  goes out
+$40 refund, confidence 92%, $25 left to refund
+  stopped, a person decides: refundable_remaining {'amount': 40.0, 'limit': 25.0}
 ```
 
-The quickstart is a companion example, not printed in the book; it uses [Validated chatbot input and output (lst-1.8)](lst/lst-1.8.md).
+The decision code is [lst-1.11](lst/lst-1.11.md). The confidence is a fixed number here, the policy is a stub, and no money moves. The example itself isn't printed in the book. A smaller one, `examples/quickstart.py`, checks an input with [lst-1.8](lst/lst-1.8.md).
 
 ## Browse by problem
 
-Find the listings the book points to in [LISTINGS.md](LISTINGS.md).
-
 | Chapter | Problem | Selected listings |
 | --- | --- | --- |
-| Chapter 1 | Control agent actions through typed contracts, approval, and guardrails | [Typed result with reliability checks](lst/lst-1.3.md); [Validated chatbot input and output](lst/lst-1.8.md); [Human approval for tool calls](lst/lst-1.9.md); [Refund validation and escalation](lst/lst-1.11.md); [Bounded tool execution with correction](lst/lst-1.12.md) |
-| Chapter 2 | Define agent boundaries and keep requirements aligned with code | [Agent contract interface](lst/lst-2.5.md); [Refund agent contract sketch](lst/lst-2.10.md); [Agent requirements document template](lst/lst-2.18.md); [Agent requirements compliance workflow](lst/lst-2.19.md) |
-| Chapter 3 | Allocate reasoning budgets and verify candidate answers | [Reasoning budgets and trace schemas](lst/lst-3.13.md); [Reasoning engine with verifier scoring](lst/lst-3.14.md); [Stubbed reasoning strategy comparison](lst/lst-3.15.md) |
-| Chapter 4 | Route requests across model tiers with costs, confidence, and fallbacks | [Model resource and routing schemas](lst/lst-4.1.md); [Confidence-gated tier routing](lst/lst-4.2.md); [Net routing benefit calculator](lst/lst-4.4.md); [Circuit breaker fallback sketch](lst/lst-4.6.md); [Semantic routing with model fallback](lst/lst-4.10.md) |
-| Chapter 5 | Manage graph state, critique loops, retries, and checkpoints | [Validation routing with retry limits](lst/lst-5.3.md); [Reflection-enhanced agent state](lst/lst-5.8.md); [ReAct graph with bounded retries](lst/lst-5.10.md); [State reducers for graph updates](lst/lst-5.17.md); [PostgreSQL checkpointer with optimistic locking](lst/lst-5.19.md) |
-| Chapter 6 | Keep workflows durable through retries, compensation, and human approval | [Temporal activities for external calls](lst/lst-6.4.md); [Transaction approval workflow](lst/lst-6.5.md); [Typed model activity with retries](lst/lst-6.11.md); [Saga orchestration with reverse compensation](lst/lst-6.14.md); [Human approval for saga compensation](lst/lst-6.18.md) |
-| Chapter 7 | Route uncertain actions through approval, checkpoints, and review capacity limits | [Confidence based escalation policy](lst/lst-7.1.md); [Hashed proposals and approval decisions](lst/lst-7.6.md); [Interruptible human approval tool](lst/lst-7.14.md); [PostgreSQL checkpoints with resume tokens](lst/lst-7.20.md); [Adaptive supervision circuit breaker](lst/lst-7.26.md) |
-| Chapter 8 | — | No listing for this chapter in this repository |
-| Chapter 9 | Extract documents and fit retrieval and conversation memory into context budgets | [Spatial table extraction schemas](lst/lst-9.2.md); [Adaptive semantic text splitting](lst/lst-9.7.md); [Confidence gated metadata filter extraction](lst/lst-9.17.md); [Event driven document embedding processor](lst/lst-9.22.md); [Cost based context strategy selection](lst/lst-9.40.md); [Conversation summaries with fact verification](lst/lst-9.45.md) |
-| Chapter 10 | Retrieve relevant context with vector, text, and graph queries | [Parent and child retrieval schemas](lst/lst-10.1.md); [Retrieval relevance grader](lst/lst-10.4.md); [Hybrid retrieval configuration and result schemas](lst/lst-10.14.md); [Hybrid retrieval with reciprocal rank fusion](lst/lst-10.15.md); [Typed graph triple writes](lst/lst-10.21.md); [Leiden graph community detection](lst/lst-10.22.md) |
-| Chapter 11 | Detect rule drift and retrieve recent or archived event signals | [Ontology drift and guarded rule updates](lst/lst-11.9.md); [Event signals and summary batches](lst/lst-11.12.md); [In-memory event vector buffer](lst/lst-11.13.md); [Event batch summarization](lst/lst-11.14.md); [Recent and historical event retrieval](lst/lst-11.15.md) |
-| Chapter 12 | Bind evaluation evidence to comparable subjects and release decisions | [Evaluation identity and comparison receipts](lst/lst-12.5.md); [Evidence-bound evaluator results](lst/lst-12.6.md); [Typed metric evaluation protocol](lst/lst-12.7.md); [Evidence-bound release authorization](lst/lst-12.9.md); [Evaluation identity regression tests](lst/lst-12.10.md) |
-| Chapter 13 | Authorize effects and check synthetic attacks for unauthorized changes | [Effect authorization with single-use capabilities](lst/lst-13.1.md); [Synthetic effect discovery contracts](lst/lst-13.3.md); [Canary leakage and task utility gate](lst/lst-13.4.md) |
-| Chapter 14 | — | No listing for this chapter in this repository |
-| Chapter 15 | Choose retrieval or fine-tuning under privacy, update, and cost constraints | [Knowledge substrate cost router](lst/lst-15.1.md); [Fine-tuning breakeven cost model](lst/lst-15.4.md); [Fine-tuning architecture decision record](lst/lst-15.5.md); [Retrieval versus fine-tuning decision tree](lst/lst-15.6.md); [SQL dialect fine-tuning decision example](lst/lst-15.7.md) |
-| Chapter 16 | Prepare, validate, activate, and monitor model adapters | [Shared-support KL divergence monitor](lst/lst-16.2.md); [Synthetic training data rejection sampling](lst/lst-16.3.md); [Adapter composition compiler pseudocode](lst/lst-16.7.md); [Adapter admission and activation receipts](lst/lst-16.8.md); [Model adapter release pipeline](lst/lst-16.9.md); [Model card from pipeline artifacts](lst/lst-16.11.md) |
-| Chapter 17 | Validate metric requests and preserve source-specific meanings | [Typed MCP metrics tool](lst/lst-17.9.md) |
-| Chapter 18 | Declare an agent interface, authentication, and metrics summary capability | [Metrics agent capability card](lst/lst-18.2.md) |
-| Chapter 19 | — | No listing for this chapter in this repository |
-| Chapter 20 | — | No listing for this chapter in this repository |
+| Chapter 1 | Control agent actions through typed contracts, approval, and guardrails | [1.3 Typed result with reliability checks](lst/lst-1.3.md); [1.8 Validated chatbot input and output](lst/lst-1.8.md); [1.9 Human approval for tool calls](lst/lst-1.9.md); [1.11 Refund validation and escalation](lst/lst-1.11.md); [1.12 Bounded tool execution with correction](lst/lst-1.12.md) |
+| Chapter 2 | Define agent boundaries and keep requirements aligned with code | [2.5 Agent contract interface](lst/lst-2.5.md); [2.10 Refund agent contract sketch](lst/lst-2.10.md); [2.18 Agent requirements document template](lst/lst-2.18.md); [2.19 Agent requirements compliance workflow](lst/lst-2.19.md) |
+| Chapter 3 | Allocate reasoning budgets and verify candidate answers | [3.13 Reasoning budgets and trace schemas](lst/lst-3.13.md); [3.14 Reasoning engine with verifier scoring](lst/lst-3.14.md); [3.15 Stubbed reasoning strategy comparison](lst/lst-3.15.md) |
+| Chapter 4 | Route requests across model tiers with costs, confidence, and fallbacks | [4.1 Model resource and routing schemas](lst/lst-4.1.md); [4.2 Confidence-gated tier routing](lst/lst-4.2.md); [4.4 Net routing benefit calculator](lst/lst-4.4.md); [4.6 Circuit breaker fallback sketch](lst/lst-4.6.md); [4.10 Semantic routing with model fallback](lst/lst-4.10.md) |
+| Chapter 5 | Manage graph state, critique loops, retries, and checkpoints | [5.3 Validation routing with retry limits](lst/lst-5.3.md); [5.8 Reflection-enhanced agent state](lst/lst-5.8.md); [5.10 ReAct graph with bounded retries](lst/lst-5.10.md); [5.17 State reducers for graph updates](lst/lst-5.17.md); [5.19 PostgreSQL checkpointer with optimistic locking](lst/lst-5.19.md) |
+| Chapter 6 | Keep workflows durable through retries, compensation, and human approval | [6.4 Temporal activities for external calls](lst/lst-6.4.md); [6.5 Transaction approval workflow](lst/lst-6.5.md); [6.11 Typed model activity with retries](lst/lst-6.11.md); [6.14 Saga orchestration with reverse compensation](lst/lst-6.14.md); [6.18 Human approval for saga compensation](lst/lst-6.18.md) |
+| Chapter 7 | Route uncertain actions through approval, checkpoints, and review capacity limits | [7.1 Confidence based escalation policy](lst/lst-7.1.md); [7.6 Hashed proposals and approval decisions](lst/lst-7.6.md); [7.14 Interruptible human approval tool](lst/lst-7.14.md); [7.20 PostgreSQL checkpoints with resume tokens](lst/lst-7.20.md); [7.26 Adaptive supervision circuit breaker](lst/lst-7.26.md) |
+| Chapter 8 | — | Printed in the book only |
+| Chapter 9 | Extract documents and fit retrieval and conversation memory into context budgets | [9.2 Spatial table extraction schemas](lst/lst-9.2.md); [9.7 Adaptive semantic text splitting](lst/lst-9.7.md); [9.17 Confidence gated metadata filter extraction](lst/lst-9.17.md); [9.22 Event driven document embedding processor](lst/lst-9.22.md); [9.40 Cost based context strategy selection](lst/lst-9.40.md); [9.45 Conversation summaries with fact verification](lst/lst-9.45.md) |
+| Chapter 10 | Retrieve relevant context with vector, text, and graph queries | [10.1 Parent and child retrieval schemas](lst/lst-10.1.md); [10.4 Retrieval relevance grader](lst/lst-10.4.md); [10.14 Hybrid retrieval configuration and result schemas](lst/lst-10.14.md); [10.15 Hybrid retrieval with reciprocal rank fusion](lst/lst-10.15.md); [10.21 Typed graph triple writes](lst/lst-10.21.md); [10.22 Leiden graph community detection](lst/lst-10.22.md) |
+| Chapter 11 | Detect rule drift and retrieve recent or archived event signals | [11.9 Ontology drift and guarded rule updates](lst/lst-11.9.md); [11.12 Event signals and summary batches](lst/lst-11.12.md); [11.13 In-memory event vector buffer](lst/lst-11.13.md); [11.14 Event batch summarization](lst/lst-11.14.md); [11.15 Recent and historical event retrieval](lst/lst-11.15.md) |
+| Chapter 12 | Bind evaluation evidence to comparable subjects and release decisions | [12.5 Evaluation identity and comparison receipts](lst/lst-12.5.md); [12.6 Evidence-bound evaluator results](lst/lst-12.6.md); [12.7 Typed metric evaluation protocol](lst/lst-12.7.md); [12.9 Evidence-bound release authorization](lst/lst-12.9.md); [12.10 Evaluation identity regression tests](lst/lst-12.10.md) |
+| Chapter 13 | Authorize effects and check synthetic attacks for unauthorized changes | [13.1 Effect authorization with single-use capabilities](lst/lst-13.1.md); [13.3 Synthetic effect discovery contracts](lst/lst-13.3.md); [13.4 Canary leakage and task utility gate](lst/lst-13.4.md) |
+| Chapter 14 | — | Printed in the book only |
+| Chapter 15 | Choose retrieval or fine-tuning under privacy, update, and cost constraints | [15.1 Knowledge substrate cost router](lst/lst-15.1.md); [15.4 Fine-tuning breakeven cost model](lst/lst-15.4.md); [15.5 Fine-tuning architecture decision record](lst/lst-15.5.md); [15.6 Retrieval versus fine-tuning decision tree](lst/lst-15.6.md); [15.7 SQL dialect fine-tuning decision example](lst/lst-15.7.md) |
+| Chapter 16 | Prepare, validate, activate, and monitor model adapters | [16.2 Shared-support KL divergence monitor](lst/lst-16.2.md); [16.3 Synthetic training data rejection sampling](lst/lst-16.3.md); [16.7 Adapter composition compiler pseudocode](lst/lst-16.7.md); [16.8 Adapter admission and activation receipts](lst/lst-16.8.md); [16.9 Model adapter release pipeline](lst/lst-16.9.md); [16.11 Model card from pipeline artifacts](lst/lst-16.11.md) |
+| Chapter 17 | Validate metric requests and preserve source-specific meanings | [17.9 Typed MCP metrics tool](lst/lst-17.9.md) |
+| Chapter 18 | Declare an agent interface, authentication, and metrics summary capability | [18.2 Metrics agent capability card](lst/lst-18.2.md) |
+| Chapter 19 | — | Printed in the book only |
+| Chapter 20 | — | Printed in the book only |
 
-## Running a listing
+## Before you use a listing
 
-Where a listing page gives run instructions, follow them. Some listings need packages, services or earlier listings that their pages don't name. Most files define code to import rather than printing output. If the page names a requirements file, install it. `pip install -r requirements.txt` installs the common packages most listings use, so it is the usual full install. Listings marked as needing an earlier listing build on that one's definitions.
+- **Read its page first.** It says whether the file runs on its own, which earlier listings it builds on, what to install and what you have to add yourself.
+- **Known problems stand at the top of the page they concern.** All of them together: [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- **Most files define code to import** and print nothing. A command appears only on pages whose file runs on its own.
+- **Don't use 9.3 and 9.4 on real invoices** or other financial documents without your own checks.
 
-Known issues:
-
-- **9.3 and 9.4** can accept a table that contains a wrong figure (for example, in a row that doesn't add up when no column heading contains "Total", or a total that is off by less than 1%), or that lacks a cell only one model read. They read only the first table on a page. They don't accept a correct table that has a subtotal row or no totals row: 9.3 marks it `escalated`, and 9.4 raises `HumanEscalationRequired`.
-- **10.15**, with fallback on: the results are marked `is_partial` if one of the two searches fails. The list is empty, without any mark, if both fail or if one fails and the other finds nothing.
-- **4.5** estimates the calibration error from the midpoint of each bin, as the book explains, so its alarm can differ from the exact formula.
-- **9.45** compares values only, so two swapped amounts can pass. It knows IDs, dates and amounts only in some formats: `$500` or `12%`, but not "500 euros" or a bare order number.
-- **5.9** doesn't count the tokens of a call that gives no usable verdict (a refusal, an empty reply or a cut-off one). **5.13** misses them for a refusal or a cut-off reply.
-- **4.10, 5.9, 5.12, 5.13, 6.11, 9.8, 9.17 and 9.45** call `gpt-6-luna`. It rejects `max_tokens`, and it rejects `temperature=0` unless `reasoning_effort` is `"none"`, so all eight send that effort, and 6.11, 9.8, 9.17 and 9.45 send `max_completion_tokens`. An older model or another provider may need other settings. 6.11 accepts only the model names in its `Literal` list. **9.35** leaves the model name to you and still sends `max_tokens`: change that to `max_completion_tokens` if you choose a current OpenAI model.
-- **5.19** needs a PostgreSQL driver that `requirements/postgres.txt` doesn't install: `psycopg[binary]` with SQLAlchemy 2.1 or newer, `psycopg2-binary` with 2.0.
-- **7.16** needs `langgraph-checkpoint-postgres` and `psycopg[binary]`, which no requirements file installs. Before the first run, create the saver's tables once with `await AsyncPostgresSaver(pool).setup()`, on connections with `autocommit=True` and `row_factory=dict_row`. Its `AgentState` needs a `mandatory_review` field that your own risk rules set.
-- **7.24** has no verifier model yet: `_verify_single` raises until you call one there, and until then no proposal runs on its own.
-- **9.41, 10.3, 10.5 and 10.15** need an `acl_groups text[]` column in `child_chunks`, and all but 10.15 also in `parent_documents`. Until you fill it, every search comes back empty. If everyone in a tenant may read everything, give every row one shared group and pass that.
-- **10.3 and 10.15** need your own `_embed`, with the model that built your index. Until you write it, 10.3 raises `NotImplementedError`. So does 10.15 with fallback off; with fallback on, you get text matches only, marked `is_partial`.
-- **9.41** compares the version you pass with the one it cached. Compute that version with 9.38 after every change; until you do, old text can still be served. Compute the new version only once the search can see the change. Otherwise the old text is stored under the new version and stays until it expires, even with `STRONG`. Pass each document's `acl_groups` to 9.38 as well: without them, a change of groups goes unnoticed until you empty the cache. After a deletion or a change of groups, call `purge_shard` in every process. Don't call `invalidate_shard` for it: with `EVENTUAL`, the old text can go out again until the refresh succeeds. The search covers only the shard you pass. Give every chunk's metadata the `domain` that 9.38 sees on its document, or `default`: chunks without it are never found.
-- **16.9** doesn't store the rollout state yet: `_upsert_deployment_with_version_check` raises until you run its query with your own database client, and until then no traffic moves.
-- **9.9** refuses a document that is longer than the model can read. Split it first.
-- **10.4** has no grader model yet: `_ask_grader` raises until you call one there.
-- **16.9** looks at the errors only after the minimum time and the minimum number of requests of a phase. With the policy in 16.10, a failing model keeps half of the traffic for at least 24 hours and until it has had 50,000 requests. At full traffic, it keeps all of it until 100,000 requests. Set an alert on the error rate. When it fires, stop the rollout job first, then roll back by hand.
-- **9.39** counts the queries of its own process only. With 50 processes, each one sees about a fiftieth of the traffic, so the cache reuse and the daily cost in **9.40** come out wrong. Usually they're far too low, and the budget check can pass although you overspend. With several processes, count in a shared store such as Redis.
-- **10.21** takes `evidence_hash` from the caller. Compute it in your own code from the chunk's text, and never ask the model for it: a model invents a value, and another one on a retry, so every edge is written twice. The same goes for `source_hash` in Listing 10-19 of the book.
-- **12.9** keeps the current grant after a quality regression unless you set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE`. With that setting, an inconclusive result degrades the agent too. The degraded grant expires at once, so give it a later expiry if the agent should still read. The gate sends no page, and the agent keeps its grant until the decision is signed or the lease ends, so alert the signer yourself.
-
-Don't use 9.3 and 9.4 on real invoices or other financial documents without your own checks.
+`pip install -r requirements.txt` installs the packages most listings use. Databases and other services: [SERVICES.md](docs/SERVICES.md).
 
 ## What is checked
 
-CI checks that every pointer resolves and that every Python file in `chapters/` compiles on Python 3.12, and it runs the standalone listings. It doesn't test the code against live services. Details: [MAINTAINING.md](docs/MAINTAINING.md).
+- **On every change, by GitHub:** each of the 148 links in the book leads to a file, every `.py` listing compiles, and the 68 listings that run on their own are run once. The badge above shows the last result.
+- **Before a release:** every excerpt printed in the book is compared with its file here.
+- **Not checked by GitHub:** the repository's own tests, and the code against real databases, services or models. What was tested beyond that, and how, stands with each release in the [changelog](CHANGELOG.md).
 
-## Errata
+Try a listing with your own data and models before you deploy it. Details: [MAINTAINING.md](docs/MAINTAINING.md).
 
-Fixes to the listings, and what to do if you copied one: [CHANGELOG.md](CHANGELOG.md).
+## Found a mistake?
 
-Report a difference from the book or a failing listing with the [errata form](https://github.com/ai-builders-group/architecting-intelligence/issues/new?template=errata.yml).
+Use the [errata form](https://github.com/ai-builders-group/architecting-intelligence/issues/new?template=errata.yml) for a difference from the book or a listing that fails.
+
+## The book
+
+[Book page and early access](https://arizenai.com/architecting-intelligence/?ref=gh-b2-readme#book-signup)
 
 ## Licenses
 
