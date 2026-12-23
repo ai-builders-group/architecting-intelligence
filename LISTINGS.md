@@ -119,7 +119,7 @@
 | 09 | [lst-9.46](lst/lst-9.46.md) | Memory source tracing and eviction audit | [chapters/ch09/lst-9.46.py](chapters/ch09/lst-9.46.py) |
 | 10 | [lst-10.1](lst/lst-10.1.md) | Parent and child retrieval schemas | [chapters/ch10/lst-10.1.py](chapters/ch10/lst-10.1.py) |
 | 10 | [lst-10.3](lst/lst-10.3.md) | Dense retrieval with parent expansion | [chapters/ch10/lst-10.3.py](chapters/ch10/lst-10.3.py) |
-| 10 | [lst-10.4](lst/lst-10.4.md) | Retrieval relevance grader stub | [chapters/ch10/lst-10.4.py](chapters/ch10/lst-10.4.py) |
+| 10 | [lst-10.4](lst/lst-10.4.md) | Retrieval relevance grader | [chapters/ch10/lst-10.4.py](chapters/ch10/lst-10.4.py) |
 | 10 | [lst-10.5](lst/lst-10.5.md) | Corrective retrieval filtering pipeline | [chapters/ch10/lst-10.5.py](chapters/ch10/lst-10.5.py) |
 | 10 | [lst-10.8](lst/lst-10.8.md) | Multi-query transformation sketch | [chapters/ch10/lst-10.8.py](chapters/ch10/lst-10.8.py) |
 | 10 | [lst-10.14](lst/lst-10.14.md) | Hybrid retrieval configuration and result schemas | [chapters/ch10/lst-10.14.py](chapters/ch10/lst-10.14.py) |

@@ -1,6 +1,6 @@
-# Retrieval relevance grader stub (lst-10.4)
+# Retrieval relevance grader (lst-10.4)
 
-Defines relevance grades and bounded confidence, builds a grading prompt, and returns a fixed example result.
+Defines relevance grades and bounded confidence, builds a grading prompt and parses the reply. Raises until you supply the call to your grader model.
 
 - **Chapter:** 10
 - **Class:** Runs on its own

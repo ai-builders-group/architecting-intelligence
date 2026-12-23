@@ -47,17 +47,21 @@ Output your assessment as JSON, with the fields in this order:
 }}
 """
     
-    # Stub: Replace with actual LLM call + structured output parsing
-    # response = await openai.ChatCompletion.acreate(
-    #     model=grader_model,
+    # A reply that doesn't fit GraderResult raises ValidationError: it's no grade
+    return GraderResult.model_validate_json(
+        await _ask_grader(prompt, grader_model))
+
+
+async def _ask_grader(prompt: str, model: str) -> str:
+    """Call your grader model, without tools, and return its JSON reply."""
+    # Example, with client = openai.AsyncOpenAI():
+    # response = await client.chat.completions.create(
+    #     model=model,
     #     messages=[{"role": "user", "content": prompt}],
     #     response_format={"type": "json_object"},
     # )
-    
-    # For now, return a mock result
-    return GraderResult(
-        grade=RelevanceGrade.RELEVANT,
-        confidence=0.92,
-        reasoning="The document explicitly addresses the query topic.",
-    )
+    # return response.choices[0].message.content
+    raise NotImplementedError(
+        "Write _ask_grader() and call your grader model; a fixed grade would "
+        "let every document pass")
 # --8<-- [end:lst-10.4]

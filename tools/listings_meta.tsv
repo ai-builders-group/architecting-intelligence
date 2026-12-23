@@ -115,7 +115,7 @@ lst-9.45	Conversation summaries with fact verification	Extracts facts, generates
 lst-9.46	Memory source tracing and eviction audit	Records token ranges, memory layers, retrieval metadata, pins, and eviction decisions for assembled inference context.
 lst-10.1	Parent and child retrieval schemas	Defines child chunks, parent documents, and retrieval context models with embeddings, provenance, document references, and token counts.
 lst-10.3	Dense retrieval with parent expansion	Queries vectors by tenant and the caller's groups (both required) with optional metadata filters, and expands matching chunks into parent documents, best match first. Raises until you supply an embedding function.
-lst-10.4	Retrieval relevance grader stub	Defines relevance grades and bounded confidence, builds a grading prompt, and returns a fixed example result.
+lst-10.4	Retrieval relevance grader	Defines relevance grades and bounded confidence, builds a grading prompt and parses the reply. Raises until you supply the call to your grader model.
 lst-10.5	Corrective retrieval filtering pipeline	Grades retrieved parent documents, filters by relevance and confidence, and raises an error when none remain.
 lst-10.8	Multi-query transformation sketch	Outlines query decomposition and redundancy pruning, with placeholder candidate parsing and similarity checks.
 lst-10.14	Hybrid retrieval configuration and result schemas	Defines validated retrieval thresholds, timeouts, source rankings, and fused results that record dense and sparse scores.
