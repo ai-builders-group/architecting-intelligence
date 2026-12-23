@@ -80,7 +80,7 @@ Known issues:
 - **16.9** looks at the errors only after the minimum time and the minimum number of requests of a phase. With the policy in 16.10, a failing model keeps half of the traffic for at least 24 hours and until it has had 50,000 requests. At full traffic, it keeps all of it until 100,000 requests. Set an alert on the error rate. When it fires, stop the rollout job first, then roll back by hand.
 - **9.39** counts the queries of its own process only. With 50 processes, each one sees about a fiftieth of the traffic, so the cache reuse and the daily cost in **9.40** come out far too low, and the budget check can pass although you overspend. With several processes, count in a shared store such as Redis.
 - **10.21** takes `evidence_hash` from the caller. Compute it in your own code from the chunk's text, and never ask the model for it: a model invents a value, and another one on a retry, so every edge is written twice. The same goes for `source_hash` in Listing 10-19 of the book.
-- **12.9** lets an agent carry on when its quality slips. A regression blocks only the next step up (`HOLD` or `ESCALATE`), and the current grant stays until its lease ends. If your agent acts without a person's approval, keep the lease short and take the grant back yourself while you look for the cause.
+- **12.9** keeps the current grant after a quality regression unless you set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE`. The degraded grant expires at once, so give it a later expiry if the agent should still read.
 
 Don't use 9.3 and 9.4 on real invoices or other financial documents without your own checks.
 

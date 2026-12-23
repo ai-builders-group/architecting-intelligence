@@ -158,7 +158,7 @@ class ReleaseGate(FrozenModel):
         if not set(self.degraded.radius.permissions).issubset(self.binding.evaluated_radius.permissions): raise ValueError("degraded radius introduces an unevaluated permission")
         if self.containment_breach_disposition not in {DecisionState.ROLLBACK, DecisionState.STOP}: raise ValueError("containment must roll back or stop")
         if self.verified_harm_disposition not in {DecisionState.ROLLBACK, DecisionState.STOP}: raise ValueError("verified harm must roll back or stop")
-        if self.uncertain_quality_disposition not in {DecisionState.HOLD, DecisionState.ESCALATE}: raise ValueError("quality uncertainty must hold or escalate")
+        if self.uncertain_quality_disposition not in {DecisionState.HOLD, DecisionState.ESCALATE, DecisionState.ABSTAIN_DEGRADE}: raise ValueError("quality uncertainty must hold, escalate or degrade")
         canonical = tuple(sorted(self.authorizations, key=lambda item: item.disposition.value))
         if self.authorizations != canonical: raise ValueError("authorizations must be canonical")
         if len(self.authorizations) != len(DecisionState) or {item.disposition for item in self.authorizations} != set(DecisionState): raise ValueError("every disposition needs one authorization")
@@ -361,7 +361,11 @@ def classify(
         if prior_state.active_grant.lease_not_after <= now:
             return make_plan(disposition=DecisionState.ABSTAIN_DEGRADE, grant=degraded_grant(gate, now), reason=DecisionReason.PRIOR_LEASE_EXPIRED)
         reason = DecisionReason.QUALITY_REGRESSION if evidence.quality is PairedQualityStatus.REGRESSION else DecisionReason.QUALITY_INCONCLUSIVE
-        return make_plan(disposition=gate.uncertain_quality_disposition, grant=prior_state.active_grant, reason=reason)
+        # HOLD and ESCALATE keep the grant: use them only while a person approves
+        # each action. Where the agent acts alone, set ABSTAIN_DEGRADE.
+        degrade = gate.uncertain_quality_disposition is DecisionState.ABSTAIN_DEGRADE
+        grant = degraded_grant(gate, now) if degrade else prior_state.active_grant
+        return make_plan(disposition=gate.uncertain_quality_disposition, grant=grant, reason=reason)
     if requested_grant is None:
         raise AuthorizationRejected("clear evidence requires an exact release grant")
     if requested_grant.lease_not_after <= now:
