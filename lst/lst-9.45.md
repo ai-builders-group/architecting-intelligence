@@ -16,5 +16,5 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
 - **Use it in your code:** `python tools/get_listing.py lst-9.45` writes `lst_9_45.py`. Then `from lst_9_45 import VerifiedSummarizer, FactExtractor`.
-- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-45).
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-45) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch09/lst-9.45.py](../chapters/ch09/lst-9.45.py) (chapter 9)

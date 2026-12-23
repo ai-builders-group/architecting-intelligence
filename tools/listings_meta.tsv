@@ -62,7 +62,7 @@ lst-7.16	Human approval graph routing	Outlines LangGraph routing through human a
 lst-7.17	Slack approval request notifier	Posts proposal details and approval or rejection buttons that reference the displayed proposal to a Slack webhook, and resolves a click only against the proposal still pending.
 lst-7.18	Email approval request notifier	Sends proposal details and a review link through SMTP, explaining that decisions require an authenticated submission.
 lst-7.19	Signed human decision webhook	Outlines a FastAPI endpoint that checks webhook signatures, run ownership, and the decision itself before storing it and requesting resumption.
-lst-7.20	PostgreSQL checkpoints with resume tokens	Persists workflow snapshots, verifies signed resume tokens, claims resumptions, records results, and removes expired checkpoints.
+lst-7.20	PostgreSQL checkpoints with resume tokens	Persists workflow snapshots, verifies signed resume tokens, claims resumptions, records results, and removes expired checkpoints that nobody decided.
 lst-7.21	Asynchronous approval and workflow resumption	Outlines checkpoint creation, review notifications, caller authorization, and duplicate handling for a workflow resume endpoint.
 lst-7.22	Synchronous approval with asynchronous fallback	Outlines a human tool that switches to asynchronous approval when the synchronous request returns no response.
 lst-7.23	Approval before each action	Saves the current state through an asynchronous human tool and requests approval for an action plan.

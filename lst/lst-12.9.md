@@ -12,8 +12,12 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
-- **You add:** Your own `TrustedAuthorityBoundary`, `AuthorityStore` and `AuthorityEnforcementLayer`: the file defines only what they must offer.
-- **Check that it loads:** `python chapters/ch12/lst-12.9.txt`
+- **You add:**
+  - Your own `TrustedAuthorityBoundary`, `AuthorityStore` and `AuthorityEnforcementLayer`: the file defines only what they must offer.
+  - The people who may sign: `authorized_owner_ids` in the gate's `authorizations`, for every kind of decision.
+  - A message to them: the gate sends none.
+  - A later expiry in `degraded_grant` if a degraded agent should still read: `lease_not_after=now` ends its grant at once.
+- **Check that it loads:** `python chapters/ch12/lst-12.9.txt` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-12.9` writes `lst_12_9.py`. Then `from lst_12_9 import AuthorityEnforcementLayer, AuthorityStore`.
 - **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-12-9).
 - **File:** [chapters/ch12/lst-12.9.txt](../chapters/ch12/lst-12.9.txt) (chapter 12)

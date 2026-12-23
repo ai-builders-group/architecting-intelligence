@@ -2,30 +2,34 @@
 
 If you copied a listing from here, look for its number below, read its entry, and do what "Do" says. Copying the new file is not always enough. Entries on this page describe mistakes that are now corrected; what is still open stands in [Known problems](docs/KNOWN_ISSUES.md).
 
-**Which copy do you have?** Copied before December 23, 2026: read both sections. Copied on December 23 or later, but before DATE-NOT-SET: read only the section of DATE-NOT-SET.
+**Which copy do you have?** If you copied before December 23, 2026, 09:30 UTC, or if you aren't sure, read every entry for your listing. If you copied later, read only the newest section. Read all these entries before you change anything, and don't repeat a step that you have already done. If your file also holds code of earlier listings, look up their numbers too.
 
 ## Find your listing
 
 Section|Heading|Listings
 ---|---|---
-DATE-NOT-SET|All entries|[6.18](#entry-6-18), [9.16](#entry-9-16), [9.17](#entry-9-16), [10.4](#entry-10-4-2), [11.12](#entry-11-12), [11.15](#entry-11-15), [12.9](#entry-12-9), [13.4](#entry-13-4), [16.2](#entry-16-2-2)
-December 23|Data, access, approvals|[1.9](#entry-1-9), [4.8](#entry-4-8), [5.18](#entry-5-18), [5.19](#entry-5-18), [6.11](#entry-6-11), [6.14](#entry-6-14), [6.15](#entry-6-14), [6.18](#entry-6-14), [7.1](#entry-7-1), [7.2](#entry-7-1), [7.4](#entry-7-1), [7.6](#entry-7-6), [7.9](#entry-7-6), [7.14](#entry-7-14), [7.15](#entry-7-14), [7.16](#entry-7-1), [7.17](#entry-7-14), [7.18](#entry-7-14), [7.19](#entry-7-14), [7.20](#entry-7-20), [7.21](#entry-7-20), [7.23](#entry-7-23), [7.24](#entry-7-23), [7.25](#entry-7-23), [7.26](#entry-7-23), [7.28](#entry-7-6), [9.8](#entry-9-8), [9.9](#entry-9-8), [9.22](#entry-9-22), [9.38](#entry-9-38), [9.41](#entry-9-38), [9.44](#entry-9-44), [10.1](#entry-9-8), [10.3](#entry-10-3), [10.5](#entry-10-3), [10.15](#entry-10-3), [11.9](#entry-11-9), [13.3](#entry-13-3)
+DATE-NOT-SET|All entries|[6.18](#entry-6-18), [9.16](#entry-9-16), [9.17](#entry-9-16), [10.4](#entry-10-4-2), [10.5](#entry-10-4-2), [11.12](#entry-11-12), [11.15](#entry-11-15), [12.9](#entry-12-9), [13.4](#entry-13-4), [16.2](#entry-16-2-2)
+December 23|Data, access, approvals|[1.9](#entry-1-9), [1.11](#entry-1-11), [1.14](#entry-1-11), [4.8](#entry-4-8), [5.18](#entry-5-18), [5.19](#entry-5-18), [6.11](#entry-6-11), [6.14](#entry-6-14), [6.15](#entry-6-14), [6.18](#entry-6-14), [7.1](#entry-7-1), [7.2](#entry-7-1), [7.4](#entry-7-1), [7.6](#entry-7-6), [7.9](#entry-7-6), [7.14](#entry-7-14), [7.15](#entry-7-14), [7.16](#entry-7-1), [7.17](#entry-7-14), [7.18](#entry-7-14), [7.19](#entry-7-14), [7.20](#entry-7-20), [7.21](#entry-7-20), [7.23](#entry-7-23), [7.24](#entry-7-23), [7.25](#entry-7-23), [7.26](#entry-7-23), [7.28](#entry-7-6), [9.8](#entry-9-8), [9.9](#entry-9-8), [9.22](#entry-9-22), [9.38](#entry-9-38), [9.41](#entry-9-38), [9.44](#entry-9-44), [10.1](#entry-9-8), [10.3](#entry-10-3), [10.5](#entry-10-3), [10.15](#entry-10-3), [11.9](#entry-11-9), [13.3](#entry-13-3)
 December 23|Wrong results|[2.10](#entry-2-10), [2.12](#entry-2-10), [2.13](#entry-2-10), [3.13](#entry-3-13), [3.14](#entry-3-13), [5.17](#entry-5-17), [9.20](#entry-9-20), [9.25](#entry-9-25), [9.31](#entry-9-31), [9.32](#entry-9-31), [9.34](#entry-9-31), [9.45](#entry-9-45), [11.13](#entry-11-13), [11.15](#entry-11-13), [15.4](#entry-15-4), [15.5](#entry-15-4), [15.6](#entry-15-4), [15.7](#entry-15-4), [16.3](#entry-16-3)
 December 23|Failures|[4.6](#entry-4-6), [4.10](#entry-4-10), [4.11](#entry-4-11), [5.11](#entry-5-11), [5.12](#entry-5-11), [5.13](#entry-5-11), [9.17](#entry-4-10), [9.27](#entry-4-6), [9.37](#entry-4-6), [16.8](#entry-16-8), [16.9](#entry-16-9), [16.10](#entry-16-9)
-December 23|Old models|[1.8](#entry-1-8), [5.4](#entry-5-4), [5.9](#entry-1-8)
-December 23|Smaller changes|[1.3](#entry-1-3), [1.5](#entry-1-3), [1.11](#entry-1-11), [1.12](#entry-1-12), [1.14](#entry-1-11), [2.5](#entry-2-5), [2.18](#entry-2-18), [2.19](#entry-2-19), [4.2](#entry-4-2), [4.4](#entry-4-4), [4.5](#entry-4-5), [4.7](#entry-4-7), [5.8](#entry-5-8), [5.10](#entry-5-10), [5.15](#entry-5-8), [6.1](#entry-6-1), [6.5](#entry-6-5), [7.27](#entry-7-27), [9.1](#entry-9-1), [9.4](#entry-9-4), [9.5](#entry-9-5), [9.7](#entry-9-7), [9.12](#entry-9-12), [9.15](#entry-9-15), [9.18](#entry-9-18), [9.30](#entry-9-30), [9.35](#entry-9-35), [9.36](#entry-9-36), [9.40](#entry-9-40), [9.42](#entry-9-42), [9.43](#entry-9-43), [10.4](#entry-10-4), [10.22](#entry-10-22), [12.7](#entry-12-7), [13.1](#entry-10-22), [16.2](#entry-16-2), [16.11](#entry-16-11)
+December 23|Old models|[1.8](#entry-1-8), [4.10](#entry-1-8), [5.4](#entry-5-4), [5.9](#entry-1-8), [5.12](#entry-1-8), [5.13](#entry-1-8), [6.11](#entry-1-8), [9.8](#entry-1-8), [9.17](#entry-1-8), [9.45](#entry-1-8), [10.4](#entry-1-8)
+December 23|Smaller changes|[1.3](#entry-1-3), [1.5](#entry-1-3), [1.12](#entry-1-12), [2.5](#entry-2-5), [2.18](#entry-2-18), [2.19](#entry-2-19), [4.2](#entry-4-2), [4.4](#entry-4-4), [4.5](#entry-4-5), [4.7](#entry-4-7), [5.8](#entry-5-8), [5.10](#entry-5-10), [5.15](#entry-5-8), [6.1](#entry-6-1), [6.5](#entry-6-5), [7.27](#entry-7-27), [9.1](#entry-9-1), [9.4](#entry-9-4), [9.5](#entry-9-5), [9.7](#entry-9-7), [9.12](#entry-9-12), [9.15](#entry-9-15), [9.18](#entry-9-18), [9.30](#entry-9-30), [9.35](#entry-9-35), [9.36](#entry-9-36), [9.40](#entry-9-40), [9.42](#entry-9-42), [9.43](#entry-9-43), [10.4](#entry-10-4), [10.22](#entry-10-22), [12.7](#entry-12-7), [13.1](#entry-10-22), [16.2](#entry-16-2), [16.11](#entry-16-11)
 
 ## DATE-NOT-SET
 
-<a id="entry-9-16"></a>**Period filters (9.16, 9.17).** A question about the rule that applied in a period found only documents written in it. *Affected:* everyone who filters by date. *Do:* first fill `valid_from` (else the document's date) and `valid_to` (the last day before its successor applies, else 9999-12-31) on every stored chunk, because a hard filter drops chunks without them. Then copy both files together. An upper limit given as a date without a time now covers that whole day.
+Code: commit [23aad25](https://github.com/ai-builders-group/architecting-intelligence/commit/23aad258cdd1f128bb4f1bf6dc709e2c0f77e1d8).
 
-<a id="entry-10-4-2"></a>**Relevance grader (10.4).** It called every document relevant. *Affected:* everyone who used it, also through 10.5. *Do:* copy it and write `_ask_grader`; until then it raises. Run your evaluation again: nothing was filtered before.
+**How this was tested.** `python -m pytest` in `tools`: TESTS-NOT-SET tests pass. `python tools/run_listings.py`: TESTS-NOT-SET of the 68 stand-alone listings ran without an error. The checks against real PostgreSQL, Redis, Chroma and Temporal from December 23 weren't repeated for this version. No real model was called.
 
-<a id="entry-16-2-2"></a>**Drift monitor (16.2).** In the version of December 23, a failed measurement was labelled `nominal`. Versions before it stopped with an error. If the base model returned NaN or +inf on the first round, every later value was wrong, without an error. *Affected:* everyone who acts on `severity`. *Do:* copy it, handle the new value `unknown`, and alert on it. Check past releases where `kl_divergence` was missing or 0.0. Measure again if your models may have returned NaN or +inf. An empty list of texts raises `RuntimeError`.
+<a id="entry-9-16"></a>**Period filters (9.16, 9.17).** A question about the rule that applied in a period found only documents written in it. *Affected:* everyone who filters by date. *Do:* first fill `valid_from` (else the document's date) and `valid_to` (the last day before its successor applies, else 9999-12-31) on every stored chunk, all in one time zone, because a hard filter drops chunks without them. Then copy both files together. An upper limit given as a date without a time now covers that whole day.
+
+<a id="entry-10-4-2"></a>**Relevance grader (10.4; also affects 10.5).** It called every document relevant. *Affected:* everyone who used either. *Do:* copy it and write `_ask_grader`; until then it raises. Run your evaluation again: nothing was filtered before.
+
+<a id="entry-16-2-2"></a>**Drift monitor (16.2).** In the version of December 23, a failed measurement was labelled `nominal`. Versions before it stopped with an error. If the base model returned NaN or +inf on the first round, every later value was wrong, without an error. *Affected:* everyone who acts on `severity`. *Do:* copy it, handle the new value `unknown`, and alert on it. Check past releases where `kl_divergence` was missing or 0.0. Measure again if your models may have returned NaN or +inf: the old values don't show it. An empty list of texts raises `RuntimeError`.
 
 <a id="entry-6-18"></a>**Approval before a costly undo (6.18).** A page that failed was never sent again, so a run could wait for ever without a person knowing. *Affected:* everyone who uses it. *Do:* look for runs that wait for an approval, and tell a person about each. Then copy it. Runs that already wait can't replay on the new code: let them finish on the old workers, or guard the change with `workflow.patched`.
 
-<a id="entry-12-9"></a>**Release gate (12.9).** After a quality regression the gate could only keep the current grant. *Affected:* anyone whose agent acts without a person's approval. *Do:* copy it and set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE` for those gates. An inconclusive result then degrades the agent too. List a person who may sign it. Alert that person yourself, because the gate sends no page. In `degraded_grant`, give the grant a later expiry, or the agent can't even read.
+<a id="entry-12-9"></a>**Release gate (12.9).** After a quality regression the gate could only keep the current grant. *Affected:* anyone whose agent acts without a person's approval. *Do:* copy it and set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE` for those gates. An inconclusive result then degrades the agent too. In the gate's `authorizations`, name the people who may sign it as `authorized_owner_ids`. Alert them yourself, because the gate sends no page. In `degraded_grant`, change `lease_not_after=now` to a later time, for example `lease_not_after=now + timedelta(hours=1)` (import `timedelta` from `datetime`), or the agent can't even read. Then look at the agents that kept their grant after an earlier regression.
 
 <a id="entry-13-4"></a>**Canary check (13.4).** Arguments that JSON can't write were turned into text first, so a canary inside a Python object could pass. *Affected:* anyone whose rows hold such objects in `tool_call_args`. Rows loaded from JSON were never affected. *Do:* copy it and run your attack suite again. A row like that now fails the build without naming a case: write its arguments as plain JSON values.
 
@@ -35,9 +39,11 @@ December 23|Smaller changes|[1.3](#entry-1-3), [1.5](#entry-1-3), [1.11](#entry-
 
 ## December 23, 2026
 
+Code: commit [7a554f1](https://github.com/ai-builders-group/architecting-intelligence/commit/7a554f173c1f92c8267aeed51da2047fd0bed2c4), online since 09:30 UTC.
+
 If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. Install the requirements files again, because minimum versions rose. "A repaired copy" means that you had already fixed what stopped the old file from running.
 
-**How this was tested.** The repository's 579 tests pass. So do 171 checks against real PostgreSQL with pgvector, Redis, Chroma and Temporal. Another 26 cover the switch from the old listings: open approvals, running bookings and old approval links. No real model was called. A scripted server stood in for it, and accepts only the model names and parameters that the providers document. In 9.9 the tokenizer was real, the model and the graphics card were stand-ins. 9.1, 9.7, 9.9 and 16.2 weren't run on their own, because they need `torch` or `sentence-transformers`. Try the listings with your own data and models before you deploy them.
+**How this was tested.** These results belong to commit 7a554f1. The repository's 579 tests pass. So do 171 checks against real PostgreSQL with pgvector, Redis, Chroma and Temporal. Another 26 cover the switch from the old listings: open approvals, running bookings and old approval links. No real model was called. A scripted server stood in for it, and accepts only the model names and parameters that the providers document. In 9.9 the tokenizer was real, the model and the graphics card were stand-ins. 9.1, 9.7, 9.9 and 16.2 weren't run on their own, because they need `torch` or `sentence-transformers`. GitHub then ran all 68 stand-alone listings, these four included, without an error ([result](https://github.com/ai-builders-group/architecting-intelligence/actions/runs/51298318924)). Try the listings with your own data and models before you deploy them.
 
 ### Data, access, approvals
 
@@ -80,8 +86,10 @@ If you copied one of these listings, copy it again and do what "Do" says. Copy a
 *Do:* copy them together: with the old 7.17, the new 7.14 would send every message again.
 - In 7.19, override `get_storage` with your storage, and `get_human_tool` with your `HumanTool` on that storage. Send `feedback`, not `comment`.
 - Your own `ProposalStorage` needs `get_proposal`, and `clear_pending`, which removes the mark and the saved proposal. `get_pending_proposal` and `mark_pending` now take the proposal: key them by tenant, run and `content_hash`.
-- The Redis keys for proposals and pending marks changed: adapt code that reads them. Resume every open run once: its request is sent again, with a new deadline. Until then, clicks are refused. Stored decisions still count, but lack any values a person changed: ask before you resume.
-- If a run fails on its stored decision, or a change is missing, delete only its own Redis key, `decision:<tenant>:<run>:<hash>`, then resume it. It asks again.
+- The Redis keys for proposals and pending marks changed: adapt code that reads them.
+- Before you resume an open run, check whether it has a stored decision, under the Redis key `decision:<tenant>:<run>:<hash>`. That decision still counts, but it lacks any values the person changed. Ask that person to confirm it. If a value is missing, or nobody can confirm the decision, delete only this one key: the run then asks again.
+- Only then resume each open run, once. Its request is sent again, with a new deadline. Until then, clicks are refused.
+- If a run fails on its stored decision, delete that key too, and resume the run. It asks again.
 - In 7.17, `ProposalContext` needs `tenant_id` and `content_hash`. Your click handler must call `resolve_click` with the run's current proposal.
 - In 7.18, pass `review_page_url`, a page you build that posts to 7.19.
 - Check runs with the feedback "Auto-rejected: Human timeout", and approvals with changed values.
@@ -136,6 +144,10 @@ If you copied one of these listings, copy it again and do what "Do" says. Copy a
 <a id="entry-1-9"></a>**Edited parameters (1.9).** A person's edits weren't checked, so wrong types and missing fields went through.
 *Affected:* anyone who lets people edit a call.
 *Do:* add a schema for each tool to `PARAMETER_SCHEMAS`. Without a schema, or with invalid parameters, `ToolCall` raises `ValidationError`.
+
+<a id="entry-1-11"></a>**Refund limit (1.11, 1.14).** The examples used $500 as the limit for a refund without a person, instead of $50, and 1.11 didn't ask what the order could still refund.
+*Affected:* anyone who took over the limit or the check.
+*Do:* compare past refunds above $50, and those above what the order could still refund, with your payment records. Copy 1.11 and pass it what the order can still refund, as `refundable_remaining`. In 1.14, set the limit in your own `issue_refund_with_limits`.
 
 ### Wrong results
 
@@ -207,7 +219,7 @@ If you copied one of these listings, copy it again and do what "Do" says. Copy a
 
 ### Old models
 
-<a id="entry-1-8"></a>**OpenAI models (1.8, 5.9).** OpenAI switches off `gpt-4o` and `gpt-4o-mini` on 14 January 2027. `gpt-6-luna` replaces them here and in 4.10, 5.12, 5.13, 6.11, 9.8, 9.17 and 10.4, and `gemini-3-flash` in 9.45.
+<a id="entry-1-8"></a>**OpenAI models (1.8, 5.9; also affects 4.10, 5.12, 5.13, 6.11, 9.8, 9.17, 9.45, 10.4).** OpenAI switches off `gpt-4o` and `gpt-4o-mini` on 14 January 2027. `gpt-6-luna` replaces them here and in 4.10, 5.12, 5.13, 6.11, 9.8, 9.17 and 10.4, and `gemini-3-flash` in 9.45.
 *Affected:* everyone.
 *Do:* copy them all before that date. If you change your own copy instead, use the new name, replace `max_tokens` with `max_completion_tokens`, and add `reasoning_effort="none"` to each call. 5.9 needs `openai` 1.92 or newer, and raises `JudgeRefused` if the model refuses.
 
@@ -218,7 +230,6 @@ If you copied one of these listings, copy it again and do what "Do" says. Copy a
 ### Smaller changes
 
 - <a id="entry-1-3"></a>**1.3, 1.5:** a score sent as text, or a similarity of NaN, no longer passes.
-- <a id="entry-1-11"></a>**1.11, 1.14:** the refund limit is $50, not $500. In 1.14, set it in your `issue_refund_with_limits`. Pass 1.11 what the order can still refund, as `refundable_remaining`.
 - <a id="entry-1-12"></a>**1.12:** any error except `TransientToolError` returns `aborted`. A retry gets at least double the time limit.
 - <a id="entry-2-5"></a>**2.5:** retry only repairable format errors; escalate every other rejection.
 - <a id="entry-2-18"></a>**2.18:** the template stopped in Plane 3.

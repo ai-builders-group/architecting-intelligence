@@ -14,7 +14,9 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** No. It needs the code of [lst-5.11](lst-5.11.md) above it in the same file, with `from __future__ import annotations` only once, as the first line. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `openai` and `pydantic`).
 - **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
-- **You add:** `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
+- **You add:**
+  - `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
+  - A reaction to `JudgeRefused`: it's raised when the model refuses.
 - **Use it in your code:** `python tools/get_listing.py lst-5.13` writes `lst_5_13.py`. Then `from lst_5_13 import reflection_evaluator_node`.
-- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-5-11).
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-5-11) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch05/lst-5.13.py](../chapters/ch05/lst-5.13.py) (chapter 5)

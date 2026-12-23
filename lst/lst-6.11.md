@@ -15,5 +15,5 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Service:** an LLM API key (OpenAI) and a Temporal server ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment. A Temporal worker that registers the workflow and its activities. No file here contains one.
 - **Use it in your code:** `python tools/get_listing.py lst-6.11` writes `lst_6_11.py`. Then `from lst_6_11 import ContentModerationWorkflow, invoke_llm_with_retry`.
-- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-6-11).
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-6-11) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch06/lst-6.11.py](../chapters/ch06/lst-6.11.py) (chapter 6)

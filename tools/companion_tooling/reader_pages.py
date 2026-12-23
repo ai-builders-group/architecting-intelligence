@@ -58,7 +58,7 @@ def services(repo: Path) -> dict[str, list[str]]:
 
 
 ENTRY = re.compile(
-    r'^(?:- )?<a id="([\w-]+)"></a>\*\*(?:[^*(]*\(([\d., ]+)\)\.|([\d., ]+):)\*\*', re.M
+    r'^(?:- )?<a id="([\w-]+)"></a>\*\*(?:[^*(]*\(([^)]*\d\.\d[^)]*)\)\.|([\d., ]+):)\*\*', re.M
 )
 
 
@@ -150,17 +150,22 @@ def page(
     lines = [f"# {title} ({row.id})", "", what, ""]
     if warnings:
         lines += ["## Known problems", "", *(f"- {text}" for text in warnings), ""]
-    lines += ["## Use it", "", f"- **On its own:** {on_its_own(row, notes, earlier, needs, future)}"]
+    alone = on_its_own(row, notes, earlier, needs, future)
+    lines += ["## Use it", "", f"- **On its own:** {alone}"]
     runs = row.classification == "runs"
     if python and (runs or notes.names):
         lines.append(f"- **Install:** {install_line(packs, sets, notes.also_install)}")
     if needs:
         lines.append(f"- **Service:** {words(needs)} ([all services](../docs/SERVICES.md)).")
-    if notes.you_add:
-        lines.append(f"- **You add:** {notes.you_add}")
+    duties = [duty.strip() for duty in notes.you_add.split(" // ") if duty.strip()]
+    if len(duties) == 1:
+        lines.append(f"- **You add:** {duties[0]}")
+    elif duties:
+        lines += ["- **You add:**", *(f"  - {duty}" for duty in duties)]
     if runs:
         label = "Run" if notes.shows else "Check that it loads"
-        lines.append(f"- **{label}:** `python {row.full_path}`")
+        silent = "" if notes.shows else " (no output means that it worked)"
+        lines.append(f"- **{label}:** `python {row.full_path}`{silent}")
     if notes.names and python and row.classification != "sketch":
         module = module_name(row.id)
         lines.append(
@@ -216,7 +221,7 @@ def build_reader_pages(
         "",
         "Search for the number from the book in this form: `lst-6.18`. The number opens its page, "
         "the path opens the code. A number that isn't here has no file: that listing is printed "
-        "in the book only.",
+        "in the book only. The book prints 2.12 and 2.13 without a link to their files.",
         "",
         "| Chapter | Listing | What it is | File | Before you use it |",
         "| --- | --- | --- | --- | --- |",

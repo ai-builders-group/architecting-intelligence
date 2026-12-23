@@ -14,7 +14,9 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** It defines code to import and prints nothing. The code works only with an LLM API key (OpenAI).
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `openai` and `pydantic`).
 - **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
-- **You add:** `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
+- **You add:**
+  - `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
+  - A reaction to `JudgeRefused`: it's raised when the model refuses.
 - **Use it in your code:** `python tools/get_listing.py lst-5.9` writes `lst_5_9.py`. Then `from lst_5_9 import critic_node, CritiqueResult`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch05/lst-5.9.py](../chapters/ch05/lst-5.9.py) (chapter 5)

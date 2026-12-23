@@ -12,6 +12,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** No. It's a sketch to read: parts are missing. It takes names from [lst-7.1](lst-7.1.md), [lst-7.13](lst-7.13.md) and [lst-7.14](lst-7.14.md).
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt langgraph-checkpoint-postgres "psycopg[binary]"` (it needs `langgraph`, `pydantic`, `langgraph-checkpoint-postgres` and `psycopg[binary]`).
-- **You add:** A PostgreSQL database, `retrieve_node`, `reasoning_node`, `execution_node` and your own `AgentState`.
+- **Service:** PostgreSQL ([all services](../docs/SERVICES.md)).
+- **You add:** `retrieve_node`, `reasoning_node`, `execution_node` and your own `AgentState`. Your own risk rules set its field `mandatory_review`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-1).
 - **File:** [chapters/ch07/lst-7.16.py](../chapters/ch07/lst-7.16.py) (chapter 7)

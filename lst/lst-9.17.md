@@ -13,7 +13,10 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** No. It needs the code of [lst-9.16](lst-9.16.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `openai` and `pydantic`).
 - **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
-- **You add:** `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
+- **You add:**
+  - `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
+  - `valid_from` and `valid_to` on every stored chunk: a hard filter on these dates drops chunks without them, without an error.
+  - One time zone for all dates: this file returns them without a zone, while the default end in [lst-9.16](lst-9.16.md) is in UTC.
 - **Use it in your code:** `python tools/get_listing.py lst-9.17` writes `lst_9_17.py`. Then `from lst_9_17 import ConfidenceGatedIntentExtractor`.
-- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-9-16) and [December 23, 2026](../CHANGELOG.md#entry-4-10).
+- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-9-16), [December 23, 2026](../CHANGELOG.md#entry-4-10) and [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch09/lst-9.17.py](../chapters/ch09/lst-9.17.py) (chapter 9)

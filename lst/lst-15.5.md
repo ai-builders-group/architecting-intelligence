@@ -8,7 +8,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
-- **Check that it loads:** `python chapters/ch15/lst-15.5.py`
+- **You add:** The check of the strategy itself: this record accepts fine-tuning on private or fast-changing data. [lst-15.6](lst-15.6.md) checks that.
+- **Check that it loads:** `python chapters/ch15/lst-15.5.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-15.5` writes `lst_15_5.py`. Then `from lst_15_5 import FineTuningADR`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-15-4).
 - **File:** [chapters/ch15/lst-15.5.py](../chapters/ch15/lst-15.5.py) (chapter 15)

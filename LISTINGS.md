@@ -1,6 +1,6 @@
 # Listings
 
-Search for the number from the book in this form: `lst-6.18`. The number opens its page, the path opens the code. A number that isn't here has no file: that listing is printed in the book only.
+Search for the number from the book in this form: `lst-6.18`. The number opens its page, the path opens the code. A number that isn't here has no file: that listing is printed in the book only. The book prints 2.12 and 2.13 without a link to their files.
 
 | Chapter | Listing | What it is | File | Before you use it |
 | --- | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ Search for the number from the book in this form: `lst-6.18`. The number opens i
 | 7 | [lst-7.13](lst/lst-7.13.md) | Human proposal and decision schemas | [chapters/ch07/lst-7.13.py](chapters/ch07/lst-7.13.py) |  |
 | 7 | [lst-7.14](lst/lst-7.14.md) | Interruptible human approval tool | [chapters/ch07/lst-7.14.py](chapters/ch07/lst-7.14.py) | Builds on 7.13 |
 | 7 | [lst-7.15](lst/lst-7.15.md) | Redis storage for human approvals | [chapters/ch07/lst-7.15.py](chapters/ch07/lst-7.15.py) | Builds on 7.13; needs Redis |
-| 7 | [lst-7.16](lst/lst-7.16.md) | Human approval graph routing | [chapters/ch07/lst-7.16.py](chapters/ch07/lst-7.16.py) | **Known problem**; builds on 7.1 and 7.14; to read, not to run |
+| 7 | [lst-7.16](lst/lst-7.16.md) | Human approval graph routing | [chapters/ch07/lst-7.16.py](chapters/ch07/lst-7.16.py) | **Known problem**; builds on 7.1 and 7.14; to read, not to run; needs PostgreSQL |
 | 7 | [lst-7.17](lst/lst-7.17.md) | Slack approval request notifier | [chapters/ch07/lst-7.17.py](chapters/ch07/lst-7.17.py) | Needs a Slack webhook |
 | 7 | [lst-7.18](lst/lst-7.18.md) | Email approval request notifier | [chapters/ch07/lst-7.18.py](chapters/ch07/lst-7.18.py) | Needs an SMTP server |
 | 7 | [lst-7.19](lst/lst-7.19.md) | Signed human decision webhook | [chapters/ch07/lst-7.19.py](chapters/ch07/lst-7.19.py) | To read, not to run |
@@ -81,9 +81,9 @@ Search for the number from the book in this form: `lst-6.18`. The number opens i
 | 9 | [lst-9.3](lst/lst-9.3.md) | Cascaded table extraction consensus | [chapters/ch09/lst-9.3.py](chapters/ch09/lst-9.3.py) | **Known problem**; builds on 9.2 |
 | 9 | [lst-9.4](lst/lst-9.4.md) | Table arithmetic verification and escalation | [chapters/ch09/lst-9.4.py](chapters/ch09/lst-9.4.py) | **Known problem**; builds on 9.2 and 9.3 |
 | 9 | [lst-9.5](lst/lst-9.5.md) | Image quality confidence calibration | [chapters/ch09/lst-9.5.py](chapters/ch09/lst-9.5.py) |  |
-| 9 | [lst-9.7](lst/lst-9.7.md) | Adaptive semantic text splitting | [chapters/ch09/lst-9.7.py](chapters/ch09/lst-9.7.py) |  |
+| 9 | [lst-9.7](lst/lst-9.7.md) | Adaptive semantic text splitting | [chapters/ch09/lst-9.7.py](chapters/ch09/lst-9.7.py) | Needs a Hugging Face model download |
 | 9 | [lst-9.8](lst/lst-9.8.md) | Document summaries prepended for embeddings | [chapters/ch09/lst-9.8.py](chapters/ch09/lst-9.8.py) | **Known problem**; needs an LLM API key (OpenAI) |
-| 9 | [lst-9.9](lst/lst-9.9.md) | Late chunking with memory estimates | [chapters/ch09/lst-9.9.py](chapters/ch09/lst-9.9.py) | **Known problem** |
+| 9 | [lst-9.9](lst/lst-9.9.md) | Late chunking with memory estimates | [chapters/ch09/lst-9.9.py](chapters/ch09/lst-9.9.py) | **Known problem**; needs a Hugging Face model download |
 | 9 | [lst-9.10](lst/lst-9.10.md) | Chunking strategy selection | [chapters/ch09/lst-9.10.py](chapters/ch09/lst-9.10.py) |  |
 | 9 | [lst-9.11](lst/lst-9.11.md) | Chunk provenance and version compatibility | [chapters/ch09/lst-9.11.py](chapters/ch09/lst-9.11.py) |  |
 | 9 | [lst-9.12](lst/lst-9.12.md) | Blue green index migration sketch | [chapters/ch09/lst-9.12.py](chapters/ch09/lst-9.12.py) | To read, not to run |
@@ -106,7 +106,7 @@ Search for the number from the book in this form: `lst-6.18`. The number opens i
 | 9 | [lst-9.32](lst/lst-9.32.md) | Semantic conversation thread pruning | [chapters/ch09/lst-9.32.py](chapters/ch09/lst-9.32.py) | Needs an LLM API key (OpenAI) |
 | 9 | [lst-9.33](lst/lst-9.33.md) | Offline relevance calibration parameters | [chapters/ch09/lst-9.33.py](chapters/ch09/lst-9.33.py) |  |
 | 9 | [lst-9.34](lst/lst-9.34.md) | Topic shift detection and summarization limits | [chapters/ch09/lst-9.34.py](chapters/ch09/lst-9.34.py) | Needs an LLM API key (OpenAI), a message queue and a message store |
-| 9 | [lst-9.35](lst/lst-9.35.md) | Background conversation summary workflow | [chapters/ch09/lst-9.35.py](chapters/ch09/lst-9.35.py) | **Known problem**; to read, not to run |
+| 9 | [lst-9.35](lst/lst-9.35.md) | Background conversation summary workflow | [chapters/ch09/lst-9.35.py](chapters/ch09/lst-9.35.py) | **Known problem**; to read, not to run; needs an LLM API key (OpenAI) and a Temporal server |
 | 9 | [lst-9.36](lst/lst-9.36.md) | Context strategy cost and consistency models | [chapters/ch09/lst-9.36.py](chapters/ch09/lst-9.36.py) |  |
 | 9 | [lst-9.37](lst/lst-9.37.md) | Redis lock with ownership tokens | [chapters/ch09/lst-9.37.py](chapters/ch09/lst-9.37.py) | Needs Redis |
 | 9 | [lst-9.38](lst/lst-9.38.md) | Merkle corpus and shard versions | [chapters/ch09/lst-9.38.py](chapters/ch09/lst-9.38.py) | **Known problem** |

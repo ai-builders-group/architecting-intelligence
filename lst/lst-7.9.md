@@ -8,6 +8,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** No. It's a sketch to read: parts are missing. It takes names from [lst-7.6](lst-7.6.md).
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
-- **You add:** `generate_proposal`, `ask_human_sync`, `execute_if_current`, `audit_log`, `logger` and your own `AgentState`.
+- **You add:**
+  - `generate_proposal`, `ask_human_sync`, `audit_log`, `logger` and your own `AgentState`.
+  - `execute_if_current`: it must compare the version and write in one step, or it can overwrite a change made since the approval.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-6).
 - **File:** [chapters/ch07/lst-7.9.py](../chapters/ch07/lst-7.9.py) (chapter 7)

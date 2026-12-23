@@ -9,7 +9,13 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** No. It needs the code of [lst-6.14](lst-6.14.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/temporal.txt` (it needs `pydantic`, `structlog` and `temporalio`).
 - **Service:** a Temporal server ([all services](../docs/SERVICES.md)).
-- **You add:** The real check of who approves: the list of approvers is an example. The activities of your saga's steps. A Temporal worker that registers the workflow and its activities. No file here contains one.
+- **You add:**
+  - The activities of your saga's steps, with what [lst-6.14](lst-6.14.md) asks of every undo. Each step's result must hold `cost_usd`: without it, every undo waits for a person.
+  - Your own limit in `APPROVAL_ABOVE_USD`: the $10,000 is an example, and up to that sum everything is undone without a person.
+  - The real check of who approves: the names in `APPROVERS` are examples.
+  - The activities `notify_human`, `escalate_compensation` and `escalate_to_human`, which reach a person.
+  - A reaction to the status `manual_resolution`: a person refused the undo, and the charges remain.
+  - A Temporal worker that registers the workflow and all these activities. No file here contains one.
 - **Use it in your code:** `python tools/get_listing.py lst-6.18` writes `lst_6_18.py`. Then `from lst_6_18 import HighValueSaga`.
 - **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-6-18) and [December 23, 2026](../CHANGELOG.md#entry-6-14).
 - **File:** [chapters/ch06/lst-6.18.py](../chapters/ch06/lst-6.18.py) (chapter 6)

@@ -13,7 +13,10 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** It defines code to import and prints nothing. The code works only with PostgreSQL.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/postgres.txt "psycopg[binary]"` (it needs `pydantic`, `sqlalchemy` and `psycopg[binary]`).
 - **Service:** PostgreSQL ([all services](../docs/SERVICES.md)).
-- **You add:** The `checkpoints` table: [lst-5.18](lst-5.18.md) creates it. The address of your database, in the form `postgresql://user:password@host:5432/name`.
+- **You add:**
+  - The `checkpoints` table: [lst-5.18](lst-5.18.md) creates it.
+  - The address of your database, in the form `postgresql://user:password@host:5432/name`.
+  - The version: pass what `load` returns to `save` as `expected_version`.
 - **Use it in your code:** `python tools/get_listing.py lst-5.19` writes `lst_5_19.py`. Then `from lst_5_19 import PostgresCheckpointer, AgentState`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-5-18).
 - **File:** [chapters/ch05/lst-5.19.py](../chapters/ch05/lst-5.19.py) (chapter 5)

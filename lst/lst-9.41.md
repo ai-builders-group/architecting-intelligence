@@ -13,7 +13,11 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** No. It needs the code of [lst-9.36](lst-9.36.md) and [lst-9.38](lst-9.38.md) above it, in this order, in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
-- **You add:** A retriever such as the one in [lst-10.3](lst-10.3.md) and a lock such as the one in [lst-9.37](lst-9.37.md).
+- **You add:**
+  - A retriever such as the one in [lst-10.3](lst-10.3.md). It must accept `tenant_id`, `filters` and `acl_groups` and apply them to the search: the cache doesn't check them.
+  - Tenant and `acl_groups` from the signed-in session, never from the request.
+  - A lock such as the one in [lst-9.37](lst-9.37.md), which needs Redis.
+  - A size limit: the cache keeps an entry for every question and never drops an old one by itself.
 - **Use it in your code:** `python tools/get_listing.py lst-9.41` writes `lst_9_41.py`. Then `from lst_9_41 import HybridLongContextRetriever`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-38).
 - **File:** [chapters/ch09/lst-9.41.py](../chapters/ch09/lst-9.41.py) (chapter 9)

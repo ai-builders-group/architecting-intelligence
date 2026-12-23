@@ -8,7 +8,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `numpy`, `pillow`, `pydantic`, `scikit-learn` and `scipy`).
-- **Check that it loads:** `python chapters/ch09/lst-9.5.py`
+- **Check that it loads:** `python chapters/ch09/lst-9.5.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-9.5` writes `lst_9_5.py`. Then `from lst_9_5 import ConfidenceCalibrator, ImageQualityMetrics`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-5).
 - **File:** [chapters/ch09/lst-9.5.py](../chapters/ch09/lst-9.5.py) (chapter 9)

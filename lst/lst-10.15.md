@@ -15,7 +15,10 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** No. It needs the code of [lst-10.14](lst-10.14.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/postgres.txt` (it needs `asyncpg` and `pydantic`).
 - **Service:** PostgreSQL with pgvector ([all services](../docs/SERVICES.md)).
-- **You add:** `_embed`, which raises until you write it, and the `child_chunks` table: no file here creates it.
+- **You add:**
+  - `_embed`, which raises until you write it.
+  - The `child_chunks` table: no file here creates it.
+  - Tenant and `acl_groups` from the signed-in session, never from the request.
 - **Use it in your code:** `python tools/get_listing.py lst-10.15` writes `lst_10_15.py`. Then `from lst_10_15 import HybridRetriever`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-10-3).
 - **File:** [chapters/ch10/lst-10.15.py](../chapters/ch10/lst-10.15.py) (chapter 10)

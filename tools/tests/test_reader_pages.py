@@ -8,8 +8,10 @@ import ast
 import builtins
 import re
 import shutil
+import symtable
 from pathlib import Path
 
+import get_listing
 import pytest
 
 from companion_tooling.generate import NOTE_COLUMNS, generate, load_tsv
@@ -23,7 +25,7 @@ WARNINGS = [
     (cells[0].split(","), cells[1])
     for cells in load_tsv(REPO / "tools/reader_notes.tsv", ["n", "ids", "note"]).values()
 ]
-BUILTIN = {*dir(builtins), "__file__", "__name__"}
+BUILTIN = {*dir(builtins), "__file__", "__name__", "__annotations__"}
 
 
 def source(listing):
@@ -40,25 +42,30 @@ def tree(listing):
 PYTHON = [listing for listing in ROWS if tree(listing) is not None]
 
 
-def bound(module):
-    """Every name the module binds in any scope."""
-    out = set()
-    for n in ast.walk(module):
-        if isinstance(n, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
-            out.add(n.name)
-        elif isinstance(n, ast.Import | ast.ImportFrom):
-            out |= {(a.asname or a.name).split(".")[0] for a in n.names}
-        elif isinstance(n, ast.arg):
-            out.add(n.arg)
-        elif isinstance(n, ast.ExceptHandler) and n.name:
-            out.add(n.name)
-        elif isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load):
-            out.add(n.id)
-    return out
+def undefined(code):
+    """Names the code uses but nobody defines, by Python's own scope rules."""
+    top = symtable.symtable(code, "listing", "exec")
+    here = {
+        s.get_name()
+        for s in top.get_symbols()
+        if s.is_assigned() or s.is_imported() or s.is_namespace()
+    }
+    out = {s.get_name() for s in top.get_symbols() if s.is_referenced()}
+    tables = list(top.get_children())
+    while tables:
+        table = tables.pop()
+        out |= {s.get_name() for s in table.get_symbols() if s.is_referenced() and s.is_global()}
+        tables += table.get_children()
+    return out - here - BUILTIN
 
 
-def used(module):
-    return {n.id for n in ast.walk(module) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+def said(listing):
+    """What the page names as the reader's part, also through the pages it points to."""
+    notes = NOTES[listing]
+    text = notes.you_add + notes.shows
+    for item in re.findall(r"\[(lst-\d+\.\d+)\]", text):
+        text += NOTES[item].you_add
+    return " ".join(re.findall(r"`([^`]+)`", text))
 
 
 def test_the_notes_cover_every_listing():
@@ -73,17 +80,31 @@ def test_the_named_code_is_in_the_file(listing):
     assert set(NOTES[listing].names) <= here
 
 
-@pytest.mark.parametrize("listing", PYTHON)
+@pytest.mark.parametrize("listing", [item for item in PYTHON if NOTES[item].names])
 def test_nothing_is_missing_that_the_page_does_not_say(listing):
-    files = [tree(item) for item in [*chain(NOTES, listing), listing]]
-    missing = used(files[-1]) - set().union(*(bound(f) for f in files)) - BUILTIN
-    said = set(re.findall(r"`(\w+)", NOTES[listing].you_add + NOTES[listing].shows))
-    if ROWS[listing].full_path.endswith("lst-18.2.txt"):
-        return  # JSON that happens to parse as Python
-    linked = re.findall(r"lst-\d+\.\d+", NOTES[listing].you_add)
-    for item in linked:
-        said |= bound(tree(item)) if tree(item) else set()
-    assert missing <= said
+    code, _ = get_listing.joined(listing)
+    text = said(listing)
+    assert [n for n in sorted(undefined(code)) if not re.search(rf"\b{n}\b", text)] == []
+
+
+@pytest.mark.parametrize("listing", PYTHON)
+def test_what_silently_does_nothing_is_on_the_page(listing):
+    """An empty function gives no error, so only the page can tell the reader about it."""
+    for owner in ast.walk(tree(listing)):
+        if not isinstance(owner, ast.ClassDef | ast.Module):
+            continue
+        bases = [ast.unparse(b) for b in getattr(owner, "bases", [])]
+        if any("Protocol" in b or "ABC" in b for b in bases):
+            continue  # says only what your own class must offer
+        for n in owner.body:
+            if not isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            last = n.body[-1]
+            empty = isinstance(last, ast.Pass) or (
+                isinstance(last, ast.Expr) and isinstance(last.value, ast.Constant)
+            )
+            if empty and not any("abstract" in ast.unparse(d) for d in n.decorator_list):
+                assert re.search(rf"\b{n.name}\b", said(listing)), n.name
 
 
 @pytest.mark.parametrize("listing", PYTHON)

@@ -2,127 +2,127 @@ id	builds_on	names	you_add	shows	also_install
 lst-1.3		StochasticResult			
 lst-1.5		assert_semantic_match, semantic_similarity			
 lst-1.8		L0Agent, ChatbotInput	The model call: the reply and its confidence are mocked.		
-lst-1.9		L1Agent, ApprovalDecision	Your own safety check: the one here lets only reversible calls pass.		
+lst-1.9		L1Agent, ApprovalDecision	Your own safety check: the one here lets only reversible calls pass. // A schema in `PARAMETER_SCHEMAS` for each of your tools: a call without one is refused.		
 lst-1.10		L2Agent, ResearchQuery	Search, document reading and synthesis: all three are mocked.		
-lst-1.11		L3Agent, RefundAction	The model and the policy: the confidence is a fixed number, and the policy is a stub.		
+lst-1.11		L3Agent, RefundAction	The model and the policy: the confidence is a fixed number, and the policy is a stub. // What the order can still refund, from your own order data, as `refundable_remaining`.		
 lst-1.12		L4Agent, Task	The real tool call: the one here is mocked.		
-lst-1.14		execute_agent_command	`read_order_from_db`, `issue_refund_with_limits` and `send_templated_email`.		
+lst-1.14		execute_agent_command	`read_order_from_db`, `issue_refund_with_limits` and `send_templated_email`. // The $50 limit inside your `issue_refund_with_limits`: here it stands only in the tool's description.		
 lst-2.5		AgenticContract, Tool	A subclass of `AgenticContract` for your agent.		
 lst-2.10	lst-2.5,lst-2.13	RefundAgent, RefundInput			
 lst-2.12		RefundDecision, NeedsManager		It prints one line: an approval over the limit raises `NeedsManager`.	
-lst-2.13	lst-2.12	handle_refund, sql_guardrail	`get_order_details` and `calculate_refund_amount`: both raise until you write them.		
+lst-2.13	lst-2.12	handle_refund, sql_guardrail	`get_order_details` and `calculate_refund_amount`: both raise until you write them. // In `get_order_details`, a check that the order belongs to the signed-in customer and to this request: the model chooses the `order_id`.		
 lst-2.18				A document template to copy and fill in, not a program.	
 lst-2.19				Text with an example of a CI workflow, to read and adapt, not a program.	
 lst-3.13		ReasoningBudget, ReasoningTrace			
-lst-3.14		ReasoningEngine, LLMClient	`LLMClient.generate` and `LLMClient.stream`: both raise until you write them.		
+lst-3.14		ReasoningEngine, LLMClient	`LLMClient.generate` and `LLMClient.stream`: both raise until you write them. // A check for the answer `[ERROR] No valid candidate.`: a rejected answer comes back this way, not as an exception.		
 lst-3.15		run_all_levels, ReasoningEngine	A real model client: the one here is a stub.	It prints a comparison of three reasoning levels, with a stub in place of the model.	
 lst-4.1		RoutingDecision, CognitiveResource			
 lst-4.2		TriageRouter, TriageResult			
 lst-4.4		NRBCalculator, TaskProfile			
-lst-4.5		ComplexityClassifier, ABTestingRouter	A trained classification head: the one here is mocked.		
+lst-4.5		ComplexityClassifier, ABTestingRouter	A trained classification head: the one here is mocked and never returns Tier 3.		
 lst-4.6		FallbackExecutor, CircuitBreaker	The modules `router`, `schemas` and `telemetry` that it imports. They aren't in this repository.		
 lst-4.7		SpeculativeExecutor, SpeculativeConfig	The modules `clients`, `schemas` and `telemetry` that it imports. They aren't in this repository.		
-lst-4.8		EscalationLoop, EscalationConfig	The modules `clients`, `schemas` and `telemetry` that it imports, which aren't in this repository, and `commit_effects`, which raises until you write it.		
+lst-4.8		EscalationLoop, EscalationConfig	The modules `clients`, `schemas` and `telemetry` that it imports. They aren't in this repository. // `commit_effects`, which raises until you write it. After a `CommitFailed`, repeat only the commit, with its `output` and the same `intent_key`: repeating the request can commit a second output. // A validator that returns `FailureType.SAFETY_REFUSAL` when the model refuses.		
 lst-4.9		RoutingDecision, IntentClass			
 lst-4.10	lst-4.9	HybridRouter	`OPENAI_API_KEY` in your environment.		
-lst-4.11	lst-4.9	RobustRouter, RouterConfig	`_route_internal`, the call to your router, which raises until you write it, and `alert_oncall`, which is a stub.		
+lst-4.11	lst-4.9	RobustRouter, RouterConfig	`_route_internal`, the call to your router, which raises until you write it. If the router blocks, run it with `asyncio.to_thread`, or the timeout can't fire. // `alert_oncall`, which is a stub.		
 lst-5.2		AgentState, ContractAnalysisState			
 lst-5.3		observe_validation, route_after_validation			
 lst-5.4		benchmark_dilution, run_dilution_test	`ANTHROPIC_API_KEY` in your environment.		
 lst-5.8		AgenticState, ThoughtStep			
-lst-5.9		critic_node, CritiqueResult	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
+lst-5.9		critic_node, CritiqueResult	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then. // A reaction to `JudgeRefused`: it's raised when the model refuses.		
 lst-5.10		build_react_graph, AgenticState	The model calls: the graph's nodes are stubs.	It runs the graph with stub nodes and prints whether it finished (`True`).	
 lst-5.11		ReflectionState, Critique			
 lst-5.12	lst-5.11	reflection_generator_node	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
-lst-5.13	lst-5.11	reflection_evaluator_node	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
+lst-5.13	lst-5.11	reflection_evaluator_node	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then. // A reaction to `JudgeRefused`: it's raised when the model refuses.		
 lst-5.14	lst-5.11	reflection_terminator_node, dlq_node			
 lst-5.15		build_reflexion_graph, ReflectionState	The model calls: the graph's nodes are stubs.		
 lst-5.16		AgentState, NodeExecution			
 lst-5.17		apply_delta, AgentState			
 lst-5.18				SQL, not Python: run it in your PostgreSQL database with `psql -d your_database -f chapters/ch05/lst-5.18.txt`. It creates the table that [lst-5.19](lst-5.19.md) uses.	
-lst-5.19		PostgresCheckpointer, AgentState	The `checkpoints` table: [lst-5.18](lst-5.18.md) creates it. The address of your database, in the form `postgresql://user:password@host:5432/name`.		psycopg[binary]
+lst-5.19		PostgresCheckpointer, AgentState	The `checkpoints` table: [lst-5.18](lst-5.18.md) creates it. // The address of your database, in the form `postgresql://user:password@host:5432/name`. // The version: pass what `load` returns to `save` as `expected_version`.		psycopg[binary]
 lst-6.1		store_event, EventPayload	`generate_event_id` and `upload_to_blob_storage`.		
 lst-6.4		invoke_llm, call_risk_api	`OPENAI_API_KEY` in your environment. The address of your own risk service: the one here is made up.		
 lst-6.5		TransactionApprovalWorkflow	A Temporal worker that registers the workflow and its activities. No file here contains one. [lst-6.4](lst-6.4.md) has activities of this kind.		
 lst-6.11		ContentModerationWorkflow, invoke_llm_with_retry	`OPENAI_API_KEY` in your environment. A Temporal worker that registers the workflow and its activities. No file here contains one.		
-lst-6.14		SagaOrchestrator, SagaDefinition	The activities of your saga's steps. A Temporal worker that registers the workflow and its activities. No file here contains one.		
-lst-6.15		book_flight, cancel_flight	The addresses of your own booking service: the ones here are made up. A Temporal worker that registers both activities.		
-lst-6.18	lst-6.14	HighValueSaga	The real check of who approves: the list of approvers is an example. The activities of your saga's steps. A Temporal worker that registers the workflow and its activities. No file here contains one.		
+lst-6.14		SagaOrchestrator, SagaDefinition	The activities of your saga's steps. Every undo must find its booking by the business key, count a missing booking as cancelled, and refuse a booking that arrives later. // `escalate_to_human`, an activity that reaches a person. // A `resolve_activity` for the last step, which looks up whether it went through: without one, an unknown outcome undoes nothing and goes to a person. // A reaction to the statuses `compensation_failed` and `needs_reconciliation`: then something is still booked or unclear. // A Temporal worker that registers the workflow and all these activities. No file here contains one.		
+lst-6.15		book_flight, cancel_flight	The addresses of your own booking service: the ones here are made up. // The same `tenant_id`, `order_id`, `version` and `leg_id` for a booking and its undo: otherwise the undo doesn't find it. // A Temporal worker that registers both activities.		
+lst-6.18	lst-6.14	HighValueSaga	The activities of your saga's steps, with what [lst-6.14](lst-6.14.md) asks of every undo. Each step's result must hold `cost_usd`: without it, every undo waits for a person. // Your own limit in `APPROVAL_ABOVE_USD`: the $10,000 is an example, and up to that sum everything is undone without a person. // The real check of who approves: the names in `APPROVERS` are examples. // The activities `notify_human`, `escalate_compensation` and `escalate_to_human`, which reach a person. // A reaction to the status `manual_resolution`: a person refused the undo, and the charges remain. // A Temporal worker that registers the workflow and all these activities. No file here contains one.		
 lst-7.1		should_escalate, EscalationPolicy			
-lst-7.2		AdmissionController			
-lst-7.4	lst-7.2,lst-7.6	human_review_node	`admit`, `ask_human` and your own `AgentState` with the fields `proposal`, `confidence`, `escalation_threshold` and `mandatory_review`.		
-lst-7.6		Proposal, ApprovalDecision			
+lst-7.2		AdmissionController	`mandatory=True` for every action that your own risk rules always send to a person. If the answer is then `False`, the queue is full: don't run the action.		
+lst-7.4	lst-7.2,lst-7.6	human_review_node	`admit`, `ask_human` and your own `AgentState` with the fields `proposal`, `confidence`, `escalation_threshold` and `mandatory_review`. Your own risk rules set `mandatory_review`.		
+lst-7.6		Proposal, ApprovalDecision	The check that the person who decides is in `approver_ids` and isn't `requested_by`: the file only records both.		
 lst-7.8				A React component (TypeScript) to copy into your own interface, not Python.	
-lst-7.9	lst-7.6	execute_with_approval	`generate_proposal`, `ask_human_sync`, `execute_if_current`, `audit_log`, `logger` and your own `AgentState`.		
+lst-7.9	lst-7.6	execute_with_approval	`generate_proposal`, `ask_human_sync`, `audit_log`, `logger` and your own `AgentState`. // `execute_if_current`: it must compare the version and write in one step, or it can overwrite a change made since the approval.		
 lst-7.10				Pseudocode for reading, not a program.	
 lst-7.13		ProposalContext, HumanDecision			
-lst-7.14	lst-7.13	HumanTool, HumanInterruptSignal	A storage such as the one in [lst-7.15](lst-7.15.md), and a notifier such as the one in [lst-7.17](lst-7.17.md) or [lst-7.18](lst-7.18.md).		
-lst-7.15	lst-7.13	RedisProposalStorage			
-lst-7.16	lst-7.1,lst-7.14	build_graph, create_human_approval_node	A PostgreSQL database, `retrieve_node`, `reasoning_node`, `execution_node` and your own `AgentState`.		langgraph-checkpoint-postgres psycopg[binary]
-lst-7.17		SlackNotifier, resolve_click	The address of your Slack webhook, and an endpoint that receives the clicks.		
-lst-7.18		EmailNotifier	Your mail server and the address of your own review page.		
-lst-7.19		receive_human_decision	`WEBHOOK_SECRET` in your environment before the file loads, and `get_storage`, `get_human_tool`, `get_caller_id` and `load_owner`: all four raise until you write them.		
-lst-7.20		CheckpointManager	The `agent_checkpoints` table: no file here creates it.		
-lst-7.21	lst-7.20	AsyncHumanTool, resume_workflow	`get_current_user`, `caller_owns_run` and `_get_approver_email`: they are empty here.		
-lst-7.22	lst-7.21	HybridHumanTool	`SyncHumanTool`.		
+lst-7.14	lst-7.13	HumanTool, HumanInterruptSignal	A storage such as the one in [lst-7.15](lst-7.15.md), and a notifier such as the one in [lst-7.17](lst-7.17.md) or [lst-7.18](lst-7.18.md). // Something that takes the answer and resumes the run, such as [lst-7.19](lst-7.19.md).		
+lst-7.15	lst-7.13	RedisProposalStorage	A `ttl_seconds` that is at least as long as the deadline of your runs.		
+lst-7.16	lst-7.1,lst-7.14	build_graph, create_human_approval_node	`retrieve_node`, `reasoning_node`, `execution_node` and your own `AgentState`. Your own risk rules set its field `mandatory_review`.		langgraph-checkpoint-postgres psycopg[binary]
+lst-7.17		SlackNotifier, resolve_click	The address of your Slack webhook. // An endpoint for the clicks. It checks Slack's signature and the approver, takes the run's pending proposal from your own store, and acts only if `resolve_click` accepts the click.		
+lst-7.18		EmailNotifier	Your mail server. // Your own review page behind a sign-in, and its address. Without a sign-in, everybody who gets the forwarded mail can decide.		
+lst-7.19		receive_human_decision	`WEBHOOK_SECRET` in your environment before the file loads. // `get_storage`, `get_human_tool`, `get_caller_id` and `load_owner`: all four raise until you write them. // The end of `resume_run`, which hands the run back to your graph: until you write it, the decision is stored but nothing goes on, without an error.		
+lst-7.20		CheckpointManager	The `agent_checkpoints` table: no file here creates it. Make `expires_at` a `timestamptz` column, or links expire at the wrong time. // Your own retention rules for decided checkpoints: they stay, and they can hold customer data.		
+lst-7.21	lst-7.20	AsyncHumanTool, resume_workflow	`checkpoint_manager`, the `CheckpointManager` for the endpoint: the file uses it but never creates it. // `get_current_user` and `caller_owns_run`: they are empty, so every answer is refused. // `_get_approver_email`: it's empty, so the mail has no address, without an error. // The line in `resume_workflow` that resumes your graph: until you write it, the decision is recorded but nothing goes on, without an error.		
+lst-7.22	lst-7.21	HybridHumanTool	`SyncHumanTool`. // Everything that [lst-7.21](lst-7.21.md) leaves to you.		
 lst-7.23	lst-7.20,lst-7.21	CoPilotSupervisor	Everything that [lst-7.21](lst-7.21.md) leaves to you.		
-lst-7.24		MultiHeadVerifier	`_verify_single`, the call to your verifier model: it raises until you write it.		
-lst-7.25	lst-7.1,lst-7.20,lst-7.21,lst-7.24,lst-7.26	ExceptionHandlerSupervisor	`_verify_single` in [lst-7.24](lst-7.24.md), and an `AgentState` that also has `audit_log` and `tools`.		
-lst-7.26		CircuitBreakerSupervisor			
-lst-7.27	lst-7.21	SilentAuditorSupervisor	An `AgentState` that also has `tools`, and a real queue for the audits: here it's a list in memory.		
-lst-7.28	lst-7.1	execute_with_coalescing	`plan_step`, `build_proposal`, `ask_human` and `commit_steps`.		
+lst-7.24		MultiHeadVerifier	`_verify_single`, the call to your verifier model: it raises until you write it. Its decision needs the form `{"tool": ..., "args": ...}`: any other form counts as disagreement.		
+lst-7.25	lst-7.1,lst-7.20,lst-7.21,lst-7.24,lst-7.26	ExceptionHandlerSupervisor	Everything that [lst-7.21](lst-7.21.md) leaves to you. // `_verify_single` in [lst-7.24](lst-7.24.md). // An `AgentState` that also has `audit_log` and `tools`, with `tenant_id` and `approver_id` filled in. // The pause while a person decides: here the run only gets the status `pending_approval` back. // A call of `record_human_decision` for every answer and of `record_expiry` for every request that expires: without them the queue never gets shorter, and shedding never ends.		
+lst-7.26		CircuitBreakerSupervisor	A call of `record_escalation` for every request to a person; [lst-7.25](lst-7.25.md) makes it itself. // A call of `record_human_decision` for every answer and of `record_expiry` for every request that expires: without them the queue never gets shorter, and shedding never ends.		
+lst-7.27	lst-7.21	SilentAuditorSupervisor	Everything that [lst-7.21](lst-7.21.md) leaves to you. // An `AgentState` that also has `tools`. // A real queue for the audits: here it's a list in memory. Wait for `_audit_tasks` before the process ends, or samples get lost.		
+lst-7.28	lst-7.1	execute_with_coalescing	`plan_step` and `ask_human`. // `build_proposal`, whose `content_hash` covers the whole plan. // `commit_steps`, which must check `required_hash` against the exact plan, and every precondition, before it writes anything.		
 lst-9.1		LightweightTriageClassifier	A trained model file: none comes with this repository.		
 lst-9.2		PageExtraction, StructuredTable			
 lst-9.3	lst-9.2	ConsensusExtractor	`TableVerifier` from [lst-9.4](lst-9.4.md). The file you get for that listing holds this one too.		
 lst-9.4	lst-9.2,lst-9.3	extract_with_verification, TableVerifier			
 lst-9.5		ConfidenceCalibrator, ImageQualityMetrics			
 lst-9.7		AdaptiveSemanticSplitter			
-lst-9.8		ContextualPrependSplitter	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
-lst-9.9		MemorySafeLateChunker			
+lst-9.8		ContextualPrependSplitter	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then. // `tenant_id` from the signed-in session, and your own `document_id`. // When a document changes, delete its old chunks whose IDs the new run didn't return.		
+lst-9.9		MemorySafeLateChunker	`tenant_id` from the signed-in session, and your own `document_id`. // `use_flash_attention=False` if you have no GPU. // When a document changes, delete its old chunks whose IDs the new run didn't return.		
 lst-9.10		select_chunking_strategy, DocumentProfile			
 lst-9.11		ChunkMetadata			
-lst-9.12		blue_green_migration	`create_new_index`, `fetch_raw_document`, `chunk_document`, `embed_chunks`, `load_golden_set`, `precision`, `recall` and `blue_index`.		
+lst-9.12		blue_green_migration	`create_new_index`, `fetch_raw_document`, `chunk_document`, `embed_chunks`, `load_golden_set`, `precision`, `recall` and `blue_index`. // The switch to the new index and the end of the old one: the file does neither.		
 lst-9.13		handle_partial_mutation	`get_all_chunk_ids` and `get_chunks_containing_lines`.		
 lst-9.15		SelectivityHistogram			
-lst-9.16		FilterableMetadata, DepartmentMapper			
-lst-9.17	lst-9.16	ConfidenceGatedIntentExtractor	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
-lst-9.18		RelevanceCalibrator	Labelled similarities to train on.		
+lst-9.16		FilterableMetadata, DepartmentMapper	`valid_from` and `valid_to` on every stored chunk: a hard filter on these dates drops chunks without them, without an error. The class fills in the document's date and 9999-12-31 if you give none. // One time zone for all dates: the default end is in UTC, while [lst-9.17](lst-9.17.md) returns dates without a zone.		
+lst-9.17	lst-9.16	ConfidenceGatedIntentExtractor	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then. // `valid_from` and `valid_to` on every stored chunk: a hard filter on these dates drops chunks without them, without an error. // One time zone for all dates: this file returns them without a zone, while the default end in [lst-9.16](lst-9.16.md) is in UTC.		
+lst-9.18		RelevanceCalibrator	Labelled similarities to train on. Until then the scores are only a rough estimate, marked `uncalibrated`.		
 lst-9.19	lst-9.18	ContextAssembler, RetrievalCandidate			
 lst-9.20		MetadataDebugger, passes_filter	Your vector database and a store for the audits.		
 lst-9.21		IngestionEvent, EventType			
 lst-9.22	lst-9.21	KappaStreamProcessor	`OPENAI_API_KEY` in your environment. Your own `VectorStore`, `PayloadReader` and `KeyStore`: the file defines only what they must offer.		
 lst-9.23	lst-9.21,lst-9.22	ReplayController	Your own `EventLogReader`: the file defines only what it must offer.		
 lst-9.24	lst-9.21,lst-9.22	ProcessorMetrics	Your own `MetricsBackend`: the file defines only what it must offer.		
-lst-9.25		MerkleDeltaDetector	The `document_merkle_tree` table: no file here creates it.		
-lst-9.27		FailsafeRateLimiter			
+lst-9.25		MerkleDeltaDetector	The `document_merkle_tree` table: no file here creates it. // A transaction that applies the changes and calls `_store_merkle_tree` last: `detect_delta` writes nothing.		
+lst-9.27		FailsafeRateLimiter	A log or an alert in `_log_fallback_usage`: it's empty, so nobody notices when Redis is down.		
 lst-9.29		ContextBudget, ContextLayer			
-lst-9.30	lst-9.29	DynamicAllocator			
-lst-9.31		MessageStore, Message	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then. Your database connection.		
+lst-9.30	lst-9.29	DynamicAllocator	A check before you send: above a `utilization` of 1.0, the prompt doesn't fit.		
+lst-9.31		MessageStore, Message	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then. // Your database connection, and an `embedding` column that may be NULL. // A job that embeds messages with `embedding_dim` 0 again: if the embedding call fails, the message is stored without one, and without an error.		
 lst-9.32		SemanticLRU, ConversationThread	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
 lst-9.33		CalibrationTrainer, StaticCalibrator	Labelled similarities to train on.		
-lst-9.34		TopicShiftDetector, SummarizationRateLimiter	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
+lst-9.34		TopicShiftDetector, SummarizationRateLimiter	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then. // A call before you store the question, or the question matches itself. // A `session_id` that is unique across all tenants, and a queue that drops duplicates.		
 lst-9.35		TopicFlushWorkflow, summarize_history_activity	`db`, your message store, and the name of your model.		
 lst-9.36		ContextStrategy, RetrievalCost	Your provider's prices: the ones here are made up.		
 lst-9.37		RedisDistributedLock			
 lst-9.38		compute_merkle_root, detect_changed_shards			
 lst-9.39		MetricsStore			
 lst-9.40	lst-9.36,lst-9.39	select_context_strategy			
-lst-9.41	lst-9.36,lst-9.38	HybridLongContextRetriever	A retriever such as the one in [lst-10.3](lst-10.3.md) and a lock such as the one in [lst-9.37](lst-9.37.md).		
+lst-9.41	lst-9.36,lst-9.38	HybridLongContextRetriever	A retriever such as the one in [lst-10.3](lst-10.3.md). It must accept `tenant_id`, `filters` and `acl_groups` and apply them to the search: the cache doesn't check them. // Tenant and `acl_groups` from the signed-in session, never from the request. // A lock such as the one in [lst-9.37](lst-9.37.md), which needs Redis. // A size limit: the cache keeps an entry for every question and never drops an old one by itself.		
 lst-9.42	lst-9.41	inspect_cache_status, handle_unexpected_eviction			
-lst-9.43		HysteresisSemanticLRU, Message	`OPENAI_API_KEY` in your environment.		
-lst-9.44	lst-9.43	VirtualMemoryPinned, assemble_retrieved_context			
+lst-9.43		HysteresisSemanticLRU, Message	`OPENAI_API_KEY` in your environment. // One call of `evict` per turn: every call counts one turn off each pin.		
+lst-9.44	lst-9.43	VirtualMemoryPinned, assemble_retrieved_context	A `path` to a folder that survives a restart. // `tenant_id` and `user_id` from the signed-in session, never from the request. // If you delete originals: only those whose IDs `page_out` returns. It skips messages without an embedding.		
 lst-9.45	lst-9.43	VerifiedSummarizer, FactExtractor	`OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.		
 lst-9.46	lst-9.43,lst-9.44	MemoryTraceCollector			
-lst-10.1		ChildChunk, ParentDocument			
-lst-10.3	lst-10.1	DenseRetriever	`_embed`, which raises until you write it, and the tables `child_chunks` and `parent_documents`: no file here creates them.		
+lst-10.1		ChildChunk, ParentDocument	A `chunk_id` that is the same on every load, built as in [lst-9.22](lst-9.22.md): with random IDs, a second load stores every chunk twice.		
+lst-10.3	lst-10.1	DenseRetriever	`_embed`, which raises until you write it. // The tables `child_chunks` and `parent_documents`: no file here creates them. // Tenant and `acl_groups` from the signed-in session, never from the request. // Groups for each parent document: only those that may read all of it.		
 lst-10.4		grade_retrieval, RelevanceGrade	`_ask_grader`, the call to your grader model: it raises until you write it.		
-lst-10.5	lst-10.1,lst-10.3,lst-10.4	corrective_rag_pipeline	`_embed` in [lst-10.3](lst-10.3.md) and `_ask_grader` in [lst-10.4](lst-10.4.md).		
+lst-10.5	lst-10.1,lst-10.3,lst-10.4	corrective_rag_pipeline	`_embed` in [lst-10.3](lst-10.3.md) and `_ask_grader` in [lst-10.4](lst-10.4.md). // The tables `child_chunks` and `parent_documents`: no file here creates them. // Tenant and `acl_groups` from the signed-in session, never from the request. // Groups for each parent document: only those that may read all of it.		
 lst-10.8		multi_query_transform	`TransformedQuery`, `TransformStrategy`, the import of `Any` and the parsing of the model's answer.		
 lst-10.14		RetrievalConfig, FusedResult			
-lst-10.15	lst-10.14	HybridRetriever	`_embed`, which raises until you write it, and the `child_chunks` table: no file here creates it.		
+lst-10.15	lst-10.14	HybridRetriever	`_embed`, which raises until you write it. // The `child_chunks` table: no file here creates it. // Tenant and `acl_groups` from the signed-in session, never from the request.		
 lst-10.21		TripleWrite	The connection to your graph database.		
 lst-10.22		run_leiden_gds	The connection to your graph database.		
-lst-11.9		OntologyDriftDetector, trigger_meta_review	Your own model client and rule evaluator: the file defines only what they must offer.		
+lst-11.9		OntologyDriftDetector, trigger_meta_review	Your own model client and rule evaluator: the file defines only what they must offer. // A person who puts a prepared version live with `release(update, approved_by)`: `run_cycle` only prepares it.		
 lst-11.12		EventSignal, SignalBatch			
 lst-11.13	lst-11.12	HotBuffer			
 lst-11.14	lst-11.12	aggregate_events	Your own model client: the file defines only what it must offer.		
@@ -130,22 +130,22 @@ lst-11.15	lst-11.12,lst-11.13	StreamRetriever	The `signal_batches` table: no fil
 lst-12.5		RuntimeConfiguration, PopulationIdentity			
 lst-12.6		ReceiptBound, EvidenceReference			
 lst-12.7		Metric, MetricResult	A class for each of your metrics: the file defines only what it must offer.		
-lst-12.9		AuthorityEnforcementLayer, AuthorityStore	Your own `TrustedAuthorityBoundary`, `AuthorityStore` and `AuthorityEnforcementLayer`: the file defines only what they must offer.		
+lst-12.9		AuthorityEnforcementLayer, AuthorityStore	Your own `TrustedAuthorityBoundary`, `AuthorityStore` and `AuthorityEnforcementLayer`: the file defines only what they must offer. // The people who may sign: `authorized_owner_ids` in the gate's `authorizations`, for every kind of decision. // A message to them: the gate sends none. // A later expiry in `degraded_grant` if a degraded agent should still read: `lease_not_after=now` ends its grant at once.		
 lst-12.10				Tests for [lst-12.5](lst-12.5.md), to run with `pytest`. They import that listing as `implementations/evaluation_subject.py`, so save it under this name first. Install `pytest` and `requirements/quickstart.txt`.	
-lst-13.1		EffectRequest, AuthorityGrant	Your own `SignatureVerifier` and `CapabilityStore`: the file defines only what they must offer.		
-lst-13.3		build_fixture, classify_attempt		It runs its own tests and lists them. Nothing real is touched: the world it attacks is synthetic.	
-lst-13.4		ci_gate	The result rows of your own attack suite.		
+lst-13.1		EffectRequest, AuthorityGrant	For production, your own `SignatureVerifier` and a `CapabilityStore` that all processes share: the two in the file are for trying it out in one process. // A call of `consume_capability` right before the effect. Act only if it returns `True`.		
+lst-13.3		build_fixture, classify_attempt	For your own runs: a `launcher_key` that only the launcher and the oracle hold, never the attacker or the target. Store each `run_id` once and refuse a repeat: the file remembers none.	It runs its own tests and lists them. Nothing real is touched: the world it attacks is synthetic.	
+lst-13.4		ci_gate	The result rows of your own attack suite, with `tool_call_args` as plain JSON values.		
 lst-15.1		route_knowledge, KnowledgeCharacteristics			
 lst-15.4		BreakevenAnalysis, InfrastructureProfile			
-lst-15.5		FineTuningADR			
+lst-15.5		FineTuningADR	The check of the strategy itself: this record accepts fine-tuning on private or fast-changing data. [lst-15.6](lst-15.6.md) checks that.		
 lst-15.6		fine_tuning_decision_tree, DecisionTreeInput			
 lst-15.7		build_sql_dialect_adr, payback_days_with_retrieval	The files of [lst-15.5](lst-15.5.md) and [lst-15.6](lst-15.6.md) in the same folder, under their own names: it loads them.		
-lst-16.2		KL_DivergenceMonitor	Your two models, wrapped as `ModelDistributionProtocol`.		
-lst-16.3		RejectionSamplingPipeline	Your own `LLMClient` and `JudgeClient`: the file defines only what they must offer.		
+lst-16.2		KL_DivergenceMonitor	Your two models, wrapped as `ModelDistributionProtocol`. // An alert on `unknown`: then nothing was measured.		
+lst-16.3		RejectionSamplingPipeline	Your own `LLMClient` and `JudgeClient`: the file defines only what they must offer. // Storage for each accepted record: if a call fails, the records so far are lost.		
 lst-16.7				Pseudocode for reading, not a program.	
-lst-16.8		AdapterManifest, SelectionReceipt	Your own registry, artifact store, scheduler and telemetry log: the file defines only what they must offer.		
-lst-16.9		TrainingJob, EvalHarness	`_upsert_deployment_with_version_check`, which raises until you write it, and the `model_deployments` table: no file here creates it.		
-lst-16.10		TrafficPolicy, RolloutPhase			
+lst-16.8		AdapterManifest, SelectionReceipt	Your own registry, artifact store, scheduler and telemetry log: the file defines only what they must offer. // The check that the tenant may use the selected adapter, the default and each fallback: `admit` doesn't make it.		
+lst-16.9		deploy_model, ModelDeployment, TrainingJob, EvalHarness	`_upsert_deployment_with_version_check`, which raises until you write it. Raise an error if the update changes no row: otherwise a second job goes unnoticed. // The `model_deployments` table: no file here creates it. Store the deployment in it with version 0 before the first run. // The router that splits your traffic by the stored `green_pct`: no file here does that, so a rollback works only once your router reads it. // Two endpoints that answer `/metrics/snapshot` with the fields of `MetricSnapshot`, among them `error_count`, `sampled_at` with a time zone, and their own address as `endpoint_id`. If one is missing or wrong, the rollout rolls back. // A policy with a HALF phase that ends with FULL, such as [lst-16.10](lst-16.10.md).		
+lst-16.10		TrafficPolicy, RolloutPhase	[lst-16.9](lst-16.9.md), which reads this policy. If you change it, keep HALF, and FULL as the last phase: without HALF, the rollout rolls back before FULL.		
 lst-16.11	lst-16.9	ModelCard			
 lst-17.9		fetch_metrics			
 lst-18.2				A configuration to read or copy, not a program.	

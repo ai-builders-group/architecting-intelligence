@@ -8,7 +8,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
-- **Check that it loads:** `python chapters/ch01/lst-1.3.py`
+- **Check that it loads:** `python chapters/ch01/lst-1.3.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-1.3` writes `lst_1_3.py`. Then `from lst_1_3 import StochasticResult`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-1-3).
 - **File:** [chapters/ch01/lst-1.3.py](../chapters/ch01/lst-1.3.py) (chapter 1)

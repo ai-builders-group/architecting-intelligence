@@ -201,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--chapters", type=Path, help="TSV chapter, title: public chapter titles")
     parser.add_argument("--issues", type=Path, help="TSV id, note: known issues shown on pages")
     parser.add_argument("--notes", type=Path, help="TSV: what a listing builds on, needs and shows")
-    parser.add_argument("--warnings", type=Path, help="TSV n, ids, note: known problems for readers")
+    parser.add_argument("--warnings", type=Path, help="TSV n, ids, note: known problems shown")
     args = parser.parse_args(argv)
     try:
         repo = args.repo or args.inventory.parent

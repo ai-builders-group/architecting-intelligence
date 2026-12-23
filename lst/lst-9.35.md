@@ -12,6 +12,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** No. It's a sketch to read: parts are missing.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/all.txt` (it needs `openai` and `temporalio`).
+- **Service:** an LLM API key (OpenAI) and a Temporal server ([all services](../docs/SERVICES.md)).
 - **You add:** `db`, your message store, and the name of your model.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-35).
 - **File:** [chapters/ch09/lst-9.35.py](../chapters/ch09/lst-9.35.py) (chapter 9)

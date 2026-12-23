@@ -35,10 +35,12 @@ investigating them.
 
 Two lists hold what a reader has to know before using a listing:
 
-- `tools/listing_notes.tsv` has one row per listing: `builds_on` (the earlier listings whose code it needs directly; the generator works out the whole chain), `names` (what to import), `you_add` (what the reader has to supply, stubs included), `shows` (what it prints, only if it prints something) and `also_install` (packages that no requirements file has). `tools/tests/test_reader_pages.py` compares these rows with the code.
+- `tools/listing_notes.tsv` has one row per listing: `builds_on` (the earlier listings whose code it needs directly; the generator works out the whole chain), `names` (what to import), `you_add` (what the reader has to supply, stubs included; ` // ` separates several points), `shows` (what it prints, only if it prints something) and `also_install` (packages that no requirements file has). `tools/tests/test_reader_pages.py` compares these rows with the code.
 - `tools/reader_notes.tsv` holds the known problems (`n`, `ids`, `note`). Each note appears at the top of the page of every listing in `ids`, and all of them in `docs/KNOWN_ISSUES.md`, in the order of the list: what costs data, access or money unnoticed comes first. Delete a row once the problem is corrected, and add an entry to `CHANGELOG.md`.
 
-When you add an entry to `CHANGELOG.md`, give it an anchor in the form of the others and add its numbers to the table there. While the day of publication is open, write `DATE-NOT-SET` in its place; `tools/tests/test_front_page.py` fails until the day is there. The pages link to the entries by themselves.
+Somebody new must never need the changelog. If a "Do" there also holds for a person who has never copied anything, it belongs in `you_add`, above all where the code gives no error without it.
+
+When you add an entry to `CHANGELOG.md`, give it an anchor in the form of the others and add its numbers to the table there. If a mistake also reaches listings whose own files didn't change, name them in the title: `(10.4; also affects 10.5)`. While the day of publication is open, write `DATE-NOT-SET` in its place, and `TESTS-NOT-SET` for test numbers of that version; `tools/tests/test_front_page.py` fails until both are replaced. The pages link to the entries by themselves.
 
 `tools/get_listing.py` writes a listing with everything it builds on into one file. It uses `builds_on` and changes nothing in the code except the place of `from __future__ import annotations`.
 
@@ -50,7 +52,7 @@ From the repository root, regenerate the listing pages, `LISTINGS.md` and `docs/
 PYTHONPATH=tools python -m companion_tooling generate --inventory tools/inventory.tsv --repo . --meta tools/listings_meta.tsv --chapters tools/chapters.tsv --issues tools/known_issues.tsv --notes tools/listing_notes.tsv --warnings tools/reader_notes.tsv
 ```
 
-Don't edit the generated pages by hand. `tools/known_issues.tsv` is something else than `tools/reader_notes.tsv`: it exempts a listing that fails in CI (see above).
+Don't edit the generated pages by hand. `README.md`, `BROWSE.md`, `CHANGELOG.md` and `docs/SERVICES.md` are written by hand. `tools/known_issues.tsv` is something else than `tools/reader_notes.tsv`: it exempts a listing that fails in CI (see above).
 
 The `# --8<--` comment lines in listing files are excerpt markers used by the excerpt check. They are harmless Python comments and are kept on purpose.
 

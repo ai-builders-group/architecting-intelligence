@@ -13,7 +13,11 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** No. It needs the code of [lst-10.1](lst-10.1.md), [lst-10.3](lst-10.3.md) and [lst-10.4](lst-10.4.md) above it, in this order, in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/postgres.txt` (it needs `asyncpg` and `pydantic`).
 - **Service:** PostgreSQL with pgvector ([all services](../docs/SERVICES.md)).
-- **You add:** `_embed` in [lst-10.3](lst-10.3.md) and `_ask_grader` in [lst-10.4](lst-10.4.md).
+- **You add:**
+  - `_embed` in [lst-10.3](lst-10.3.md) and `_ask_grader` in [lst-10.4](lst-10.4.md).
+  - The tables `child_chunks` and `parent_documents`: no file here creates them.
+  - Tenant and `acl_groups` from the signed-in session, never from the request.
+  - Groups for each parent document: only those that may read all of it.
 - **Use it in your code:** `python tools/get_listing.py lst-10.5` writes `lst_10_5.py`. Then `from lst_10_5 import corrective_rag_pipeline`.
-- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-10-3).
+- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-10-4-2) and [December 23, 2026](../CHANGELOG.md#entry-10-3).
 - **File:** [chapters/ch10/lst-10.5.py](../chapters/ch10/lst-10.5.py) (chapter 10)

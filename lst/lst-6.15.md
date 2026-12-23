@@ -9,7 +9,10 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** It defines code to import and prints nothing. The code works only with a Temporal server and an HTTP API endpoint.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/temporal.txt` (it needs `httpx`, `pydantic` and `temporalio`).
 - **Service:** a Temporal server and an HTTP API endpoint ([all services](../docs/SERVICES.md)).
-- **You add:** The addresses of your own booking service: the ones here are made up. A Temporal worker that registers both activities.
+- **You add:**
+  - The addresses of your own booking service: the ones here are made up.
+  - The same `tenant_id`, `order_id`, `version` and `leg_id` for a booking and its undo: otherwise the undo doesn't find it.
+  - A Temporal worker that registers both activities.
 - **Use it in your code:** `python tools/get_listing.py lst-6.15` writes `lst_6_15.py`. Then `from lst_6_15 import book_flight, cancel_flight`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-6-14).
 - **File:** [chapters/ch06/lst-6.15.py](../chapters/ch06/lst-6.15.py) (chapter 6)

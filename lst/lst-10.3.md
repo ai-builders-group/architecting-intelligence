@@ -14,7 +14,11 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** No. It needs the code of [lst-10.1](lst-10.1.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/postgres.txt` (it needs `asyncpg` and `pydantic`).
 - **Service:** PostgreSQL with pgvector ([all services](../docs/SERVICES.md)).
-- **You add:** `_embed`, which raises until you write it, and the tables `child_chunks` and `parent_documents`: no file here creates them.
+- **You add:**
+  - `_embed`, which raises until you write it.
+  - The tables `child_chunks` and `parent_documents`: no file here creates them.
+  - Tenant and `acl_groups` from the signed-in session, never from the request.
+  - Groups for each parent document: only those that may read all of it.
 - **Use it in your code:** `python tools/get_listing.py lst-10.3` writes `lst_10_3.py`. Then `from lst_10_3 import DenseRetriever`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-10-3).
 - **File:** [chapters/ch10/lst-10.3.py](../chapters/ch10/lst-10.3.py) (chapter 10)

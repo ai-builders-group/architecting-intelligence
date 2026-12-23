@@ -8,6 +8,6 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/mcp.txt` (it needs `mcp` and `pydantic`).
-- **Check that it loads:** `python chapters/ch17/lst-17.9.txt`
+- **Check that it loads:** `python chapters/ch17/lst-17.9.txt` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-17.9` writes `lst_17_9.py`. Then `from lst_17_9 import fetch_metrics`.
 - **File:** [chapters/ch17/lst-17.9.txt](../chapters/ch17/lst-17.9.txt) (chapter 17)
