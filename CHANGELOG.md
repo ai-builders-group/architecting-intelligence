@@ -71,7 +71,7 @@ If you copied one of these listings, copy it again and do what "Do" says. Copy a
 
 <a id="entry-9-44"></a>**Conversation archive (9.44).** The archive was only in memory, so every restart lost it. Searching raised an error, and matches could get the wrong neighbours. Messages could be dropped if another tenant used the same IDs. In a repaired copy, a colleague with the conversation ID could read along.
 *Affected:* everyone. If you deleted originals after archiving, the running process may hold the only copy. Before you restart it, export that with `collection.get(include=["documents", "metadatas", "embeddings"])`.
-*Do:* set the new `path` to a folder that survives a restart. Pass the signed-in user's `user_id` to `page_out` and `page_in`, and the new `query_embedding` to `page_in`. Archive your conversations again, each with its user, in a new collection. Delete only originals whose IDs `page_out` returns: it skips messages without an embedding.
+*Do:* set the new `path` to a folder that survives a restart. Pass the signed-in user's `user_id` to `page_out` and `page_in`, and the new `query_embedding` to `page_in`. Archive your conversations again, each with its user, in a new collection. Delete only originals whose IDs `page_out` returns: it skips messages without an embedding. An edited message needs a new ID, or the archive keeps the old text.
 
 <a id="entry-7-23"></a>**Supervisors (7.23, 7.24, 7.25, 7.26).** The placeholder verifier in 7.24 agreed with every proposal, and its comparison accepted any tool call. So every action could run without a person. With 7.25 and 7.26 as separate modules, every proposal was escalated. Escalations stopped with an error, because the tenant and the approver were missing. They weren't counted, so load shedding never started.
 *Affected:* everyone.
@@ -83,7 +83,7 @@ If you copied one of these listings, copy it again and do what "Do" says. Copy a
 
 <a id="entry-7-14"></a>**Approval requests (7.14, 7.15, 7.17, 7.18, 7.19).** A run's second proposal was never sent, and was rejected at the deadline. So was a request whose message failed. A click at the deadline could be stored as approved while the run was told "rejected". FastAPI refused 7.19. A repaired copy lost a person's `comment` and changed values, and stored decisions that 7.14 refuses, so every resume failed. 7.17 raised an error after each delivered message, and the emailed link in 7.18 accepted only a POST.
 *Affected:* everyone.
-*Do:* copy them together: with the old 7.17, the new 7.14 would send every message again.
+*Do:* before you deploy, stop everything that resumes runs: clicks, timers and workers. The new code acts on a stored decision at once, so start them again only when you have checked the stored decisions, as described below. Copy the files together: with the old 7.17, the new 7.14 would send every message again.
 - In 7.19, override `get_storage` with your storage, and `get_human_tool` with your `HumanTool` on that storage. Send `feedback`, not `comment`.
 - Your own `ProposalStorage` needs `get_proposal`, and `clear_pending`, which removes the mark and the saved proposal. `get_pending_proposal` and `mark_pending` now take the proposal: key them by tenant, run and `content_hash`.
 - The Redis keys for proposals and pending marks changed: adapt code that reads them.
@@ -173,7 +173,7 @@ If you copied one of these listings, copy it again and do what "Do" says. Copy a
 
 <a id="entry-16-3"></a>**Training data filter (16.3).** An answer without a safety score counted as safe. With the default settings every prompt was rejected, because the best of ten answers can't reach the 0.99 percentile.
 *Affected:* everyone.
-*Do:* the default percentile is now 0.90, and `rejections` holds the reasons. Your own `dimension_weights` must equal `COMPOSITE_WEIGHTS`. Check stored records whose judge gave no safety score. Store the records yourself.
+*Do:* the default percentile is now 0.90, and `rejections` holds the reasons. Your own `dimension_weights` must equal `COMPOSITE_WEIGHTS`. With fewer than 10 candidates, lower the percentile, or every prompt is still rejected. Check stored records whose judge gave no safety score. Store the records yourself.
 
 <a id="entry-15-4"></a>**Cost of fine-tuning (15.4, 15.5, 15.6, 15.7).** 15.6 counted only one training run, so it could recommend fine-tuning that never pays back. 15.7 used stand-ins, so its figures were wrong. The default adapter in 15.4 is 80 MB, not 134.
 *Affected:* everyone.

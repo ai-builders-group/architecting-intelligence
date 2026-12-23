@@ -11,6 +11,7 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Service:** PostgreSQL ([all services](../docs/SERVICES.md)).
 - **You add:**
   - The `agent_checkpoints` table: no file here creates it. Make `expires_at` a `timestamptz` column, or links expire at the wrong time.
+  - An action that is safe to run twice: if no result is recorded after five minutes, `claim` lets a second click start it again.
   - Your own retention rules for decided checkpoints: they stay, and they can hold customer data.
 - **Use it in your code:** `python tools/get_listing.py lst-7.20` writes `lst_7_20.py`. Then `from lst_7_20 import CheckpointManager`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-20).

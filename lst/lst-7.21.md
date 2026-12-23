@@ -11,8 +11,12 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **Service:** PostgreSQL ([all services](../docs/SERVICES.md)).
 - **You add:**
   - `checkpoint_manager`, the `CheckpointManager` for the endpoint: the file uses it but never creates it.
+  - A `notification_service` with an async `send_email`, and `_get_approver_email`: it's empty, so the mail has no address, without an error.
+  - Your own address in `approval_url`, and a review page behind it: the one here is made up, and the mail goes out with it, without an error.
   - `get_current_user` and `caller_owns_run`: they are empty, so every answer is refused.
-  - `_get_approver_email`: it's empty, so the mail has no address, without an error.
-  - The line in `resume_workflow` that resumes your graph: until you write it, the decision is recorded but nothing goes on, without an error.
+  - Your own `AgentState`, with the three fields here and all of yours: this one drops every other field of `state_snapshot`, such as an amount or an order, without an error.
+  - A check that the resumed run does exactly what `proposal` showed the person: nothing here ties it to `state_snapshot`.
+  - The line in `resume_workflow` that resumes your graph: until you write it, the decision is recorded but nothing goes on, without an error. The LangGraph line in the comment lacks the `thread_id`, so it doesn't find the paused run.
+  - An action that is safe to run twice. If the resume takes longer than five minutes or fails, a second click starts it again; without a second click, a failed resume is never repeated.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-20).
 - **File:** [chapters/ch07/lst-7.21.py](../chapters/ch07/lst-7.21.py) (chapter 7)

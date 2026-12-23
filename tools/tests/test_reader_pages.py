@@ -76,7 +76,8 @@ def test_the_notes_cover_every_listing():
 @pytest.mark.parametrize("listing", PYTHON)
 def test_the_named_code_is_in_the_file(listing):
     body = tree(listing).body
-    here = {n.name for n in body if isinstance(n, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef)}
+    kinds = ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
+    here = {n.name for n in body if isinstance(n, kinds)}
     assert set(NOTES[listing].names) <= here
 
 
@@ -108,6 +109,24 @@ def test_what_silently_does_nothing_is_on_the_page(listing):
 
 
 @pytest.mark.parametrize("listing", PYTHON)
+def test_a_made_up_address_is_on_the_page(listing):
+    """It works without an error, so a mail or a request can go out with it."""
+    code = tree(listing)
+    texts = {
+        id(n.value)
+        for n in ast.walk(code)
+        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)
+    }
+    made_up = [
+        n.value
+        for n in ast.walk(code)
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in texts
+        if re.search(r"https?://[\w.-]*example\.(com|org|net)", n.value)
+    ]
+    assert not made_up or "made up" in NOTES[listing].you_add, made_up
+
+
+@pytest.mark.parametrize("listing", PYTHON)
 def test_what_raises_until_written_is_on_the_page(listing):
     """A method that only raises NotImplementedError has to be named, on the page or as known."""
     text = NOTES[listing].you_add + " ".join(t for ids, t in WARNINGS if listing in ids)
@@ -118,7 +137,8 @@ def test_what_raises_until_written_is_on_the_page(listing):
             if not isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
             last = n.body[-1]
-            if isinstance(last, ast.Raise) and last.exc and "NotImplementedError" in ast.unparse(last):
+            raises = isinstance(last, ast.Raise) and last.exc is not None
+            if raises and "NotImplementedError" in ast.unparse(last):
                 assert n.name in text, n.name
 
 
@@ -131,7 +151,8 @@ def test_the_pages_are_what_the_generator_writes(tmp_path):
         tools / "known_issues.tsv", tools / "listing_notes.tsv", tools / "reader_notes.tsv",
     )  # fmt: skip
     for name in ["LISTINGS.md", "docs/KNOWN_ISSUES.md", *(f"lst/{item}.md" for item in ROWS)]:
-        assert (copy / name).read_text(encoding="utf-8") == (REPO / name).read_text(encoding="utf-8")
+        written = (copy / name).read_text(encoding="utf-8")
+        assert written == (REPO / name).read_text(encoding="utf-8")
 
 
 def test_a_known_problem_stands_before_the_instructions():

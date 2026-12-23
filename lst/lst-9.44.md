@@ -13,6 +13,8 @@ First [get the repository](../README.md#get-the-repository). The commands run in
   - A `path` to a folder that survives a restart.
   - `tenant_id` and `user_id` from the signed-in session, never from the request.
   - If you delete originals: only those whose IDs `page_out` returns. It skips messages without an embedding.
+  - A new ID for every edited message: an ID that is already archived keeps its old text, and `page_out` returns it all the same, so deleting the original loses the edit.
+  - A way to delete archived messages when a person asks for it: the file has none.
 - **Use it in your code:** `python tools/get_listing.py lst-9.44` writes `lst_9_44.py`. Then `from lst_9_44 import VirtualMemoryPinned, assemble_retrieved_context`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-44).
 - **File:** [chapters/ch09/lst-9.44.py](../chapters/ch09/lst-9.44.py) (chapter 9)

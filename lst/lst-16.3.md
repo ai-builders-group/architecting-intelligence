@@ -9,8 +9,9 @@ First [get the repository](../README.md#get-the-repository). The commands run in
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:**
-  - Your own `LLMClient` and `JudgeClient`: the file defines only what they must offer.
-  - Storage for each accepted record: if a call fails, the records so far are lost.
+  - Your own `LLMClient` and `JudgeClient`: the file defines only what they must offer. `score` has to fill `candidate_id` and `prompt_id` without getting them; nothing here reads the two.
+  - One call of `distill` for each prompt, and storage after each: it returns only at the end, and if a call fails, everything from that run is lost.
+  - With fewer than 10 candidates, a lower `quality_percentile_threshold`: the best of N reaches at most (N-1)/N, so with 9 and the default of 0.90 every prompt is rejected, after you have paid for all calls.
 - **Check that it loads:** `python chapters/ch16/lst-16.3.py` (no output means that it worked)
 - **Use it in your code:** `python tools/get_listing.py lst-16.3` writes `lst_16_3.py`. Then `from lst_16_3 import RejectionSamplingPipeline`.
 - **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-16-3).
