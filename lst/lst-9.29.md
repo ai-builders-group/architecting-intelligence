@@ -4,8 +4,10 @@ Defines context priorities and token reservations, counts tokens, and checks whe
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `pydantic` and `tiktoken`).
 - **Check that it loads:** `python chapters/ch09/lst-9.29.py`
-- **Import it:** save the code in your project as `lst_9_29.py`, then `from lst_9_29 import ContextBudget, ContextLayer`.
+- **Use it in your code:** `python tools/get_listing.py lst-9.29` writes `lst_9_29.py`. Then `from lst_9_29 import ContextBudget, ContextLayer`.
 - **File:** [chapters/ch09/lst-9.29.py](../chapters/ch09/lst-9.29.py) (chapter 9)

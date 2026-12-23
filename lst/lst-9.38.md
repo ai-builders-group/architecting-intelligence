@@ -8,9 +8,11 @@ Hashes documents into domain shards and compares versions to identify changed sh
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **Check that it loads:** `python chapters/ch09/lst-9.38.py`
-- **Import it:** save the code in your project as `lst_9_38.py`, then `from lst_9_38 import compute_merkle_root, detect_changed_shards`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.38` writes `lst_9_38.py`. Then `from lst_9_38 import compute_merkle_root, detect_changed_shards`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-38).
 - **File:** [chapters/ch09/lst-9.38.py](../chapters/ch09/lst-9.38.py) (chapter 9)

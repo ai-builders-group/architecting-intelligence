@@ -4,9 +4,11 @@ Runs a proof query through stubbed reasoning strategies and prints confidence, t
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes. It prints a comparison of three reasoning levels, with a stub in place of the model.
 - **Install:** Python 3.12 or newer. No packages.
 - **You add:** A real model client: the one here is a stub.
 - **Run:** `python chapters/ch03/lst-3.15.py`
-- **Import it:** save the code in your project as `lst_3_15.py`, then `from lst_3_15 import run_all_levels, ReasoningEngine`.
+- **Use it in your code:** `python tools/get_listing.py lst-3.15` writes `lst_3_15.py`. Then `from lst_3_15 import run_all_levels, ReasoningEngine`.
 - **File:** [chapters/ch03/lst-3.15.py](../chapters/ch03/lst-3.15.py) (chapter 3)

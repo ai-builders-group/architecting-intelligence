@@ -20,6 +20,7 @@ class Notes(NamedTuple):
     names: list[str]
     you_add: str
     shows: str
+    also_install: str
 
 
 def split_cell(cell: str) -> list[str]:
@@ -28,7 +29,7 @@ def split_cell(cell: str) -> list[str]:
 
 def load_notes(table: dict[str, list[str]]) -> dict[str, Notes]:
     return {
-        key: Notes(split_cell(cells[0]), split_cell(cells[1]), cells[2].strip(), cells[3].strip())
+        key: Notes(split_cell(cells[0]), split_cell(cells[1]), *(c.strip() for c in cells[2:]))
         for key, cells in table.items()
     }
 
@@ -56,13 +57,26 @@ def services(repo: Path) -> dict[str, list[str]]:
     return out
 
 
-def changed(repo: Path) -> set[str]:
-    """Listings with an entry in the changelog: "**Title (1.2, 1.3).**" or "- **1.2, 1.3:**"."""
+ENTRY = re.compile(
+    r'^(?:- )?<a id="([\w-]+)"></a>\*\*(?:[^*(]*\(([\d., ]+)\)\.|([\d., ]+):)\*\*', re.M
+)
+
+
+def changed(repo: Path) -> dict[str, list[tuple[str, str]]]:
+    """Listing -> its changelog entries, newest first, each as (date, anchor)."""
     path = repo / "CHANGELOG.md"
+    out: dict[str, list[tuple[str, str]]] = {}
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    titles = re.findall(r"^\*\*[^*(]*\(([\d., ]+)\)\.?\*\*", text, re.M)
-    titles += re.findall(r"^- \*\*([\d., ]+):\*\*", text, re.M)
-    return {f"lst-{number}" for title in titles for number in re.findall(r"\d+\.\d+", title)}
+    for section in re.split(r"^## ", text, flags=re.M)[1:]:
+        date = section.split("\n", 1)[0].strip()
+        for anchor, titled, bullet in ENTRY.findall(section):
+            for number in re.findall(r"\d+\.\d+", titled or bullet):
+                out.setdefault(f"lst-{number}", []).append((date, anchor))
+    return out
+
+
+def module_name(listing: str) -> str:
+    return listing.replace("-", "_").replace(".", "_")
 
 
 def words(items: list[str]) -> str:
@@ -81,7 +95,9 @@ def is_python(path: Path) -> bool:
     return True
 
 
-def on_its_own(row: Listing, notes: Notes, earlier: list[str], needs: list[str]) -> str:
+def on_its_own(
+    row: Listing, notes: Notes, earlier: list[str], needs: list[str], future: bool
+) -> str:
     if row.classification == "runs":
         return f"Yes. {notes.shows}" if notes.shows else (
             "Yes, but it prints nothing: it defines code to import."
@@ -93,13 +109,17 @@ def on_its_own(row: Listing, notes: Notes, earlier: list[str], needs: list[str])
         return f"No. It's a sketch to read: parts are missing.{source}"
     if earlier:
         order = " above it, in this order," if len(earlier) > 1 else " above it"
-        return f"No. Put the code of {links(earlier)}{order} in one file."
+        first = f", with `{FUTURE}` only once, as the first line" if future else ""
+        return (
+            f"No. It needs the code of {links(earlier)}{order} in the same file{first}. "
+            "The command below puts them together."
+        )
     return "It defines code to import and prints nothing. The code works only with " + (
         f"{words(needs)}." if needs else "the service below."
     )
 
 
-def install_line(row: Listing, packs: list[str], sets: dict[str, set[str]]) -> str:
+def install_line(packs: list[str], sets: dict[str, set[str]], also: str) -> str:
     if not packs:
         return "Python 3.12 or newer. No packages."
     cover = [name for name, have in sets.items() if {p.lower() for p in packs} <= have]
@@ -107,7 +127,10 @@ def install_line(row: Listing, packs: list[str], sets: dict[str, set[str]]) -> s
     if not cover:
         return f"Python 3.12 or newer, {listed}."
     best = min(cover, key=lambda name: (len(sets[name]), name))
-    return f"Python 3.12 or newer, then `pip install -r requirements/{best}` (it needs {listed})."
+    listed = words([f"`{p}`" for p in [*packs, *also.split()]])
+    more = [f'"{p}"' if "[" in p else p for p in also.split()]  # some shells read [ ] themselves
+    command = " ".join(["pip install -r", f"requirements/{best}", *more])
+    return f"Python 3.12 or newer, then `{command}` (it needs {listed})."
 
 
 def page(
@@ -120,38 +143,41 @@ def page(
     packs: list[str],
     sets: dict[str, set[str]],
     warnings: list[str],
-    in_changelog: bool,
+    entries: list[tuple[str, str]],
     python: bool,
     future: bool,
 ) -> str:
     lines = [f"# {title} ({row.id})", "", what, ""]
     if warnings:
         lines += ["## Known problems", "", *(f"- {text}" for text in warnings), ""]
-    lines += ["## Use it", "", f"- **On its own:** {on_its_own(row, notes, earlier, needs)}"]
+    lines += ["## Use it", "", f"- **On its own:** {on_its_own(row, notes, earlier, needs, future)}"]
     runs = row.classification == "runs"
     if python and (runs or notes.names):
-        lines.append(f"- **Install:** {install_line(row, packs, sets)}")
+        lines.append(f"- **Install:** {install_line(packs, sets, notes.also_install)}")
     if needs:
-        lines.append(f"- **Service:** {words(needs)} ([setup notes](../docs/SERVICES.md)).")
+        lines.append(f"- **Service:** {words(needs)} ([all services](../docs/SERVICES.md)).")
     if notes.you_add:
         lines.append(f"- **You add:** {notes.you_add}")
     if runs:
         label = "Run" if notes.shows else "Check that it loads"
         lines.append(f"- **{label}:** `python {row.full_path}`")
     if notes.names and python and row.classification != "sketch":
-        module = row.id.replace("-", "_").replace(".", "_")
-        first = f" Keep `{FUTURE}` as its first line." if future else ""
+        module = module_name(row.id)
         lines.append(
-            f"- **Import it:** save the code in your project as `{module}.py`, then "
-            f"`from {module} import {', '.join(notes.names)}`.{first}"
+            f"- **Use it in your code:** `python tools/get_listing.py {row.id}` writes "
+            f"`{module}.py`. Then `from {module} import {', '.join(notes.names)}`."
         )
-    if in_changelog:
-        lines.append(
-            "- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed "
-            "and what to do."
-        )
+    if entries:
+        where = words([f"[{date}](../CHANGELOG.md#{anchor})" for date, anchor in entries])
+        lines.append(f"- **Copied it before?** What changed and what to do: {where}.")
     chapter = int(row.chapter)
     lines.append(f"- **File:** [{row.full_path}](../{row.full_path}) (chapter {chapter})")
+    if any(f"`{tool} " in line for line in lines for tool in ("python", "pip", "psql")):
+        lines[lines.index("## Use it") + 1:lines.index("## Use it") + 1] = [
+            "",
+            "First [get the repository](../README.md#get-the-repository). "
+            "The commands run in its top folder.",
+        ]
     return "\n".join(lines) + "\n"
 
 
@@ -188,8 +214,9 @@ def build_reader_pages(
     table = [
         "# Listings",
         "",
-        "Search for the number from the book, for example `lst-6.18`. The number opens its page, "
-        "the path opens the code.",
+        "Search for the number from the book in this form: `lst-6.18`. The number opens its page, "
+        "the path opens the code. A number that isn't here has no file: that listing is printed "
+        "in the book only.",
         "",
         "| Chapter | Listing | What it is | File | Before you use it |",
         "| --- | --- | --- | --- | --- |",
@@ -208,7 +235,7 @@ def build_reader_pages(
         )
         outputs[f"lst/{row.id}.md"] = page(
             row, title, what, notes[row.id], earlier, needs, packs, sets, mine,
-            row.id in log, is_python(by_id[row.id]), future,
+            log.get(row.id, []), is_python(by_id[row.id]), future,
         )
         table.append(
             f"| {int(row.chapter)} | [{row.id}](lst/{row.id}.md) | {title} "

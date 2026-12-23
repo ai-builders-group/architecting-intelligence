@@ -35,10 +35,12 @@ investigating them.
 
 Two lists hold what a reader has to know before using a listing:
 
-- `tools/listing_notes.tsv` has one row per listing: `builds_on` (the earlier listings whose code it needs directly; the generator works out the whole chain), `names` (what to import), `you_add` (what the reader has to supply, stubs included) and `shows` (what it prints, only if it prints something). `tools/tests/test_reader_pages.py` compares these rows with the code.
-- `tools/reader_notes.tsv` holds the known problems (`n`, `ids`, `note`). Each note appears at the top of the page of every listing in `ids`, and all of them in `docs/KNOWN_ISSUES.md`. Delete a row once the problem is corrected, and add an entry to `CHANGELOG.md`.
+- `tools/listing_notes.tsv` has one row per listing: `builds_on` (the earlier listings whose code it needs directly; the generator works out the whole chain), `names` (what to import), `you_add` (what the reader has to supply, stubs included), `shows` (what it prints, only if it prints something) and `also_install` (packages that no requirements file has). `tools/tests/test_reader_pages.py` compares these rows with the code.
+- `tools/reader_notes.tsv` holds the known problems (`n`, `ids`, `note`). Each note appears at the top of the page of every listing in `ids`, and all of them in `docs/KNOWN_ISSUES.md`, in the order of the list: what costs data, access or money unnoticed comes first. Delete a row once the problem is corrected, and add an entry to `CHANGELOG.md`.
 
-When you add an entry to `CHANGELOG.md`, add its numbers to the table there too. The pages link to the changelog by themselves.
+When you add an entry to `CHANGELOG.md`, give it an anchor in the form of the others and add its numbers to the table there. While the day of publication is open, write `DATE-NOT-SET` in its place; `tools/tests/test_front_page.py` fails until the day is there. The pages link to the entries by themselves.
+
+`tools/get_listing.py` writes a listing with everything it builds on into one file. It uses `builds_on` and changes nothing in the code except the place of `from __future__ import annotations`.
 
 `tools/chapters.tsv` holds blank titles until chapter titles are public. Use chapter numbers in public text for now.
 

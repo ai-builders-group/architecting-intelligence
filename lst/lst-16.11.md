@@ -4,9 +4,11 @@ Builds a model card from training, evaluation, and deployment artifacts, includi
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-16.9](lst-16.9.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-16.9](lst-16.9.md) above it in the same file, with `from __future__ import annotations` only once, as the first line. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `httpx` and `pydantic`).
-- **Service:** a database and HTTP metrics endpoints ([setup notes](../docs/SERVICES.md)).
-- **Import it:** save the code in your project as `lst_16_11.py`, then `from lst_16_11 import ModelCard`. Keep `from __future__ import annotations` as its first line.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Service:** a database and HTTP metrics endpoints ([all services](../docs/SERVICES.md)).
+- **Use it in your code:** `python tools/get_listing.py lst-16.11` writes `lst_16_11.py`. Then `from lst_16_11 import ModelCard`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-16-11).
 - **File:** [chapters/ch16/lst-16.11.py](../chapters/ch16/lst-16.11.py) (chapter 16)

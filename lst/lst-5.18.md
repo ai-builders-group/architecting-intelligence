@@ -4,7 +4,9 @@ Defines a JSONB checkpoint table with execution and trace identifiers, versionin
 
 ## Use it
 
-- **On its own:** SQL, not Python: run it in your PostgreSQL database, for example with `psql -f`. It creates the table that [lst-5.19](lst-5.19.md) uses.
-- **Service:** PostgreSQL ([setup notes](../docs/SERVICES.md)).
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** SQL, not Python: run it in your PostgreSQL database with `psql -d your_database -f chapters/ch05/lst-5.18.txt`. It creates the table that [lst-5.19](lst-5.19.md) uses.
+- **Service:** PostgreSQL ([all services](../docs/SERVICES.md)).
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-5-18).
 - **File:** [chapters/ch05/lst-5.18.txt](../chapters/ch05/lst-5.18.txt) (chapter 5)

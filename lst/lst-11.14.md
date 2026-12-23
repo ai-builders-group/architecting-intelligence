@@ -4,8 +4,10 @@ Sorts events, requests a summary from an injected language model, and computes a
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-11.12](lst-11.12.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-11.12](lst-11.12.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `numpy` and `pydantic`).
 - **You add:** Your own model client: the file defines only what it must offer.
-- **Import it:** save the code in your project as `lst_11_14.py`, then `from lst_11_14 import aggregate_events`.
+- **Use it in your code:** `python tools/get_listing.py lst-11.14` writes `lst_11_14.py`. Then `from lst_11_14 import aggregate_events`.
 - **File:** [chapters/ch11/lst-11.14.py](../chapters/ch11/lst-11.14.py) (chapter 11)

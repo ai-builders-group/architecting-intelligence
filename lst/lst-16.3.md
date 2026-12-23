@@ -4,10 +4,12 @@ Generates teacher responses, scores candidates with a judge, filters by quality 
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** Your own `LLMClient` and `JudgeClient`: the file defines only what they must offer.
 - **Check that it loads:** `python chapters/ch16/lst-16.3.py`
-- **Import it:** save the code in your project as `lst_16_3.py`, then `from lst_16_3 import RejectionSamplingPipeline`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-16.3` writes `lst_16_3.py`. Then `from lst_16_3 import RejectionSamplingPipeline`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-16-3).
 - **File:** [chapters/ch16/lst-16.3.py](../chapters/ch16/lst-16.3.py) (chapter 16)

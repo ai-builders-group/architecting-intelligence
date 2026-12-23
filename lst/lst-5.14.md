@@ -4,7 +4,9 @@ Routes reflection state to output, generation, or a dead-letter branch, whose no
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-5.11](lst-5.11.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-5.11](lst-5.11.md) above it in the same file, with `from __future__ import annotations` only once, as the first line. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
-- **Import it:** save the code in your project as `lst_5_14.py`, then `from lst_5_14 import reflection_terminator_node, dlq_node`. Keep `from __future__ import annotations` as its first line.
+- **Use it in your code:** `python tools/get_listing.py lst-5.14` writes `lst_5_14.py`. Then `from lst_5_14 import reflection_terminator_node, dlq_node`.
 - **File:** [chapters/ch05/lst-5.14.py](../chapters/ch05/lst-5.14.py) (chapter 5)

@@ -1,6 +1,6 @@
 # Listings
 
-Search for the number from the book, for example `lst-6.18`. The number opens its page, the path opens the code.
+Search for the number from the book in this form: `lst-6.18`. The number opens its page, the path opens the code. A number that isn't here has no file: that listing is printed in the book only.
 
 | Chapter | Listing | What it is | File | Before you use it |
 | --- | --- | --- | --- | --- |

@@ -4,8 +4,10 @@ Defines proposal context and human decisions with risk metadata, content hashes,
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **Check that it loads:** `python chapters/ch07/lst-7.13.py`
-- **Import it:** save the code in your project as `lst_7_13.py`, then `from lst_7_13 import ProposalContext, HumanDecision`.
+- **Use it in your code:** `python tools/get_listing.py lst-7.13` writes `lst_7_13.py`. Then `from lst_7_13 import ProposalContext, HumanDecision`.
 - **File:** [chapters/ch07/lst-7.13.py](../chapters/ch07/lst-7.13.py) (chapter 7)

@@ -8,8 +8,10 @@ Outlines parallel verifier voting and escalation thresholds. It compares the too
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** No. It's a sketch to read: parts are missing.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** `_verify_single`, the call to your verifier model: it raises until you write it.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-23).
 - **File:** [chapters/ch07/lst-7.24.py](../chapters/ch07/lst-7.24.py) (chapter 7)

@@ -4,10 +4,12 @@ Combines a vision classifier with text density and column heuristics to route pa
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/ml.txt` (it needs `numpy`, `pillow`, `pydantic`, `safetensors`, `torch` and `torchvision`).
 - **You add:** A trained model file: none comes with this repository.
 - **Check that it loads:** `python chapters/ch09/lst-9.1.py`
-- **Import it:** save the code in your project as `lst_9_1.py`, then `from lst_9_1 import LightweightTriageClassifier`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.1` writes `lst_9_1.py`. Then `from lst_9_1 import LightweightTriageClassifier`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-1).
 - **File:** [chapters/ch09/lst-9.1.py](../chapters/ch09/lst-9.1.py) (chapter 9)

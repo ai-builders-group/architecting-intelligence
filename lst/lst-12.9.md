@@ -8,10 +8,12 @@ Builds release or containment commands from evidence, authority limits, signed r
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** Your own `TrustedAuthorityBoundary`, `AuthorityStore` and `AuthorityEnforcementLayer`: the file defines only what they must offer.
 - **Check that it loads:** `python chapters/ch12/lst-12.9.txt`
-- **Import it:** save the code in your project as `lst_12_9.py`, then `from lst_12_9 import AuthorityEnforcementLayer, AuthorityStore`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-12.9` writes `lst_12_9.py`. Then `from lst_12_9 import AuthorityEnforcementLayer, AuthorityStore`.
+- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-12-9).
 - **File:** [chapters/ch12/lst-12.9.txt](../chapters/ch12/lst-12.9.txt) (chapter 12)

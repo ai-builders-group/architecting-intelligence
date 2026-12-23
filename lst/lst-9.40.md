@@ -8,8 +8,10 @@ Selects retrieval, full context, or hybrid strategies using corpus size, query f
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-9.36](lst-9.36.md) and [lst-9.39](lst-9.39.md) above it, in this order, in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-9.36](lst-9.36.md) and [lst-9.39](lst-9.39.md) above it, in this order, in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `pydantic` and `structlog`).
-- **Import it:** save the code in your project as `lst_9_40.py`, then `from lst_9_40 import select_context_strategy`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.40` writes `lst_9_40.py`. Then `from lst_9_40 import select_context_strategy`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-40).
 - **File:** [chapters/ch09/lst-9.40.py](../chapters/ch09/lst-9.40.py) (chapter 9)

@@ -4,8 +4,10 @@ Outlines approval checks that preserve state on rejection, verify proposal hashe
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** No. It's a sketch to read: parts are missing. It takes names from [lst-7.6](lst-7.6.md).
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** `generate_proposal`, `ask_human_sync`, `execute_if_current`, `audit_log`, `logger` and your own `AgentState`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-6).
 - **File:** [chapters/ch07/lst-7.9.py](../chapters/ch07/lst-7.9.py) (chapter 7)

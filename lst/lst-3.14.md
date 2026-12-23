@@ -4,10 +4,12 @@ Implements three reasoning strategies with timeouts, verifier scoring, tree prun
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** `LLMClient.generate` and `LLMClient.stream`: both raise until you write them.
 - **Check that it loads:** `python chapters/ch03/lst-3.14.py`
-- **Import it:** save the code in your project as `lst_3_14.py`, then `from lst_3_14 import ReasoningEngine, LLMClient`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-3.14` writes `lst_3_14.py`. Then `from lst_3_14 import ReasoningEngine, LLMClient`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-3-13).
 - **File:** [chapters/ch03/lst-3.14.py](../chapters/ch03/lst-3.14.py) (chapter 3)

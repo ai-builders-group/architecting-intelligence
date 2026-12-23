@@ -9,8 +9,10 @@ Aligns extracted cells spatially, keeps one model's reading per cell or empties 
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-9.2](lst-9.2.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-9.2](lst-9.2.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `numpy`, `pydantic` and `scipy`).
-- **You add:** [lst-9.4](lst-9.4.md) for its `TableVerifier`: put its code below this one's.
-- **Import it:** save the code in your project as `lst_9_3.py`, then `from lst_9_3 import ConsensusExtractor`.
+- **You add:** `TableVerifier` from [lst-9.4](lst-9.4.md). The file you get for that listing holds this one too.
+- **Use it in your code:** `python tools/get_listing.py lst-9.3` writes `lst_9_3.py`. Then `from lst_9_3 import ConsensusExtractor`.
 - **File:** [chapters/ch09/lst-9.3.py](../chapters/ch09/lst-9.3.py) (chapter 9)

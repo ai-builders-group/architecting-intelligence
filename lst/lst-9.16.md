@@ -4,9 +4,11 @@ Defines filterable document metadata, including when content was written and whe
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **Check that it loads:** `python chapters/ch09/lst-9.16.py`
-- **Import it:** save the code in your project as `lst_9_16.py`, then `from lst_9_16 import FilterableMetadata, DepartmentMapper`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.16` writes `lst_9_16.py`. Then `from lst_9_16 import FilterableMetadata, DepartmentMapper`.
+- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-9-16).
 - **File:** [chapters/ch09/lst-9.16.py](../chapters/ch09/lst-9.16.py) (chapter 9)

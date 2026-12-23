@@ -8,9 +8,11 @@ Builds parameterized Cypher merges for typed entities, relationships, and source
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** The connection to your graph database.
 - **Check that it loads:** `python chapters/ch10/lst-10.21.py`
-- **Import it:** save the code in your project as `lst_10_21.py`, then `from lst_10_21 import TripleWrite`.
+- **Use it in your code:** `python tools/get_listing.py lst-10.21` writes `lst_10_21.py`. Then `from lst_10_21 import TripleWrite`.
 - **File:** [chapters/ch10/lst-10.21.py](../chapters/ch10/lst-10.21.py) (chapter 10)

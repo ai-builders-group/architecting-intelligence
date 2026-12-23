@@ -4,10 +4,12 @@ Persists workflow snapshots, verifies signed resume tokens, claims resumptions, 
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** It defines code to import and prints nothing. The code works only with PostgreSQL.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/postgres.txt` (it needs `asyncpg`, `pydantic` and `pydantic_core`).
-- **Service:** PostgreSQL ([setup notes](../docs/SERVICES.md)).
+- **Service:** PostgreSQL ([all services](../docs/SERVICES.md)).
 - **You add:** The `agent_checkpoints` table: no file here creates it.
-- **Import it:** save the code in your project as `lst_7_20.py`, then `from lst_7_20 import CheckpointManager`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-7.20` writes `lst_7_20.py`. Then `from lst_7_20 import CheckpointManager`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-7-20).
 - **File:** [chapters/ch07/lst-7.20.py](../chapters/ch07/lst-7.20.py) (chapter 7)

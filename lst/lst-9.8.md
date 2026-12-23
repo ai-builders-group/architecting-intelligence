@@ -8,10 +8,12 @@ Generates a document summary, prepends it when embedding each chunk, stores the 
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** It defines code to import and prints nothing. The code works only with an LLM API key (OpenAI).
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `langchain-text-splitters`, `openai` and `pydantic`).
-- **Service:** an LLM API key (OpenAI) ([setup notes](../docs/SERVICES.md)).
+- **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
-- **Import it:** save the code in your project as `lst_9_8.py`, then `from lst_9_8 import ContextualPrependSplitter`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.8` writes `lst_9_8.py`. Then `from lst_9_8 import ContextualPrependSplitter`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-8).
 - **File:** [chapters/ch09/lst-9.8.py](../chapters/ch09/lst-9.8.py) (chapter 9)

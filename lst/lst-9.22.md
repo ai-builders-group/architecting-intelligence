@@ -4,10 +4,12 @@ Chunks and embeds document events, upserts tenant scoped chunks, removes stale c
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-9.21](lst-9.21.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-9.21](lst-9.21.md) above it in the same file, with `from __future__ import annotations` only once, as the first line. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `openai` and `pydantic`).
-- **Service:** an LLM API key (OpenAI) ([setup notes](../docs/SERVICES.md)).
+- **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment. Your own `VectorStore`, `PayloadReader` and `KeyStore`: the file defines only what they must offer.
-- **Import it:** save the code in your project as `lst_9_22.py`, then `from lst_9_22 import KappaStreamProcessor`. Keep `from __future__ import annotations` as its first line.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.22` writes `lst_9_22.py`. Then `from lst_9_22 import KappaStreamProcessor`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-22).
 - **File:** [chapters/ch09/lst-9.22.py](../chapters/ch09/lst-9.22.py) (chapter 9)

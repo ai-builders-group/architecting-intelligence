@@ -8,8 +8,10 @@ Records query timestamps in a bounded queue and extrapolates hourly query freque
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer. No packages.
 - **Check that it loads:** `python chapters/ch09/lst-9.39.py`
-- **Import it:** save the code in your project as `lst_9_39.py`, then `from lst_9_39 import MetricsStore`.
+- **Use it in your code:** `python tools/get_listing.py lst-9.39` writes `lst_9_39.py`. Then `from lst_9_39 import MetricsStore`.
 - **File:** [chapters/ch09/lst-9.39.py](../chapters/ch09/lst-9.39.py) (chapter 9)

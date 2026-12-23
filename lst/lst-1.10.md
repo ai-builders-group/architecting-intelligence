@@ -4,9 +4,11 @@ Builds a research draft from mock search, document reading, and synthesis steps,
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** Search, document reading and synthesis: all three are mocked.
 - **Check that it loads:** `python chapters/ch01/lst-1.10.py`
-- **Import it:** save the code in your project as `lst_1_10.py`, then `from lst_1_10 import L2Agent, ResearchQuery`.
+- **Use it in your code:** `python tools/get_listing.py lst-1.10` writes `lst_1_10.py`. Then `from lst_1_10 import L2Agent, ResearchQuery`.
 - **File:** [chapters/ch01/lst-1.10.py](../chapters/ch01/lst-1.10.py) (chapter 1)

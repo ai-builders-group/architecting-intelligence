@@ -9,8 +9,10 @@ Checks table totals, requests correction for discrepancies, and escalates extrac
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-9.2](lst-9.2.md) and [lst-9.3](lst-9.3.md) above it, in this order, in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-9.2](lst-9.2.md) and [lst-9.3](lst-9.3.md) above it, in this order, in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `numpy`, `pydantic` and `scipy`).
-- **Import it:** save the code in your project as `lst_9_4.py`, then `from lst_9_4 import extract_with_verification, TableVerifier`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.4` writes `lst_9_4.py`. Then `from lst_9_4 import extract_with_verification, TableVerifier`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-4).
 - **File:** [chapters/ch09/lst-9.4.py](../chapters/ch09/lst-9.4.py) (chapter 9)

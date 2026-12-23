@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from companion_tooling.reader_pages import changed
+
 REPO = Path(__file__).resolve().parents[2]
 README = (REPO / "README.md").read_text(encoding="utf-8")
 
@@ -22,20 +24,37 @@ def test_the_number_of_listings_is_right():
     assert f"the {len(pointers)} listings" in README
 
 
+def anchors(path):
+    text = path.read_text(encoding="utf-8")
+    heads = re.findall(r"^#+ (.+)$", text, re.M)
+    slugs = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in heads}
+    return slugs | set(re.findall(r'<a id="([^"]+)"', text))
+
+
 def test_every_link_leads_somewhere():
     pages = ["README.md", "LISTINGS.md", "CHANGELOG.md"]
     pages += [str(p.relative_to(REPO)) for d in ("docs", "lst") for p in (REPO / d).glob("*.md")]
     for page in pages:
         text = (REPO / page).read_text(encoding="utf-8")
-        for target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", text):
+        for target, anchor in re.findall(r"\]\(([^)#\s]*)(?:#([^)\s]+))?\)", text):
             if not target.startswith("http"):
-                assert ((REPO / page).parent / target).exists(), f"{page}: {target}"
+                file = (REPO / page).parent / target if target else REPO / page
+                assert file.exists(), f"{page}: {target}"
+                assert not anchor or anchor in anchors(file), f"{page}: {target}#{anchor}"
 
 
-def test_the_changelog_table_names_every_listing_with_an_entry():
+def test_the_day_of_publication_is_set():
+    """DATE-NOT-SET stands where nobody knows the day yet. It must never be published."""
+    pages = [REPO / "CHANGELOG.md", REPO / "README.md", *(REPO / "lst").glob("*.md")]
+    assert [p.name for p in pages if "DATE-NOT-SET" in p.read_text(encoding="utf-8")] == []
+
+
+def test_the_changelog_table_leads_from_every_number_to_its_entries():
     text = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
-    table = set(re.findall(r"\d+\.\d+", text.split("## Find your listing")[1].split("\n## ")[0]))
-    titles = " ".join(re.findall(r"^\*\*[^*(]*\(([\d., ]+)\)\.\*\*", text, re.M))
-    bullets = " ".join(re.findall(r"^- \*\*([\d., ]+):\*\*", text, re.M))
-    entries = set(re.findall(r"\d+\.\d+", titles + " " + bullets))
-    assert entries == table
+    table = text.split("## Find your listing")[1].split("\n## ")[0]
+    there = {(f"lst-{n}", a) for n, a in re.findall(r"\[(\d+\.\d+)\]\(#([\w-]+)\)", table)}
+    entries = {(item, a) for item, found in changed(REPO).items() for _, a in found}
+    assert there == entries
+    plain = re.sub(r'<a id="[^"]+"></a>', "", text)
+    starts = re.findall(r"^\*\*[^*(]*\([\d., ]+\)\.\*\*|^- \*\*[\d., ]+:\*\*", plain, re.M)
+    assert len(starts) == len({a for _, a in entries})  # no entry without an anchor

@@ -8,10 +8,12 @@ Routes queries by embedding similarity to intent anchors, then uses structured m
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-4.9](lst-4.9.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-4.9](lst-4.9.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/all.txt` (it needs `numpy`, `openai`, `pydantic` and `sentence-transformers`).
-- **Service:** an LLM API key (OpenAI) and a Hugging Face model download ([setup notes](../docs/SERVICES.md)).
+- **Service:** an LLM API key (OpenAI) and a Hugging Face model download ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment.
-- **Import it:** save the code in your project as `lst_4_10.py`, then `from lst_4_10 import HybridRouter`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-4.10` writes `lst_4_10.py`. Then `from lst_4_10 import HybridRouter`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-10).
 - **File:** [chapters/ch04/lst-4.10.py](../chapters/ch04/lst-4.10.py) (chapter 4)

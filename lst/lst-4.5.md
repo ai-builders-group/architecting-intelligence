@@ -8,10 +8,12 @@ Classifies prompts into tiers using sentence embeddings and a mock head, applies
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** It defines code to import and prints nothing. The code works only with a Hugging Face model download.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/ml.txt` (it needs `numpy`, `pydantic`, `sentence-transformers` and `structlog`).
-- **Service:** a Hugging Face model download ([setup notes](../docs/SERVICES.md)).
+- **Service:** a Hugging Face model download ([all services](../docs/SERVICES.md)).
 - **You add:** A trained classification head: the one here is mocked.
-- **Import it:** save the code in your project as `lst_4_5.py`, then `from lst_4_5 import ComplexityClassifier, ABTestingRouter`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-4.5` writes `lst_4_5.py`. Then `from lst_4_5 import ComplexityClassifier, ABTestingRouter`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-5).
 - **File:** [chapters/ch04/lst-4.5.txt](../chapters/ch04/lst-4.5.txt) (chapter 4)

@@ -4,7 +4,9 @@ Packs retrieval candidates within a token budget using relevance density, recenc
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-9.18](lst-9.18.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-9.18](lst-9.18.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `numpy`, `pydantic` and `scikit-learn`).
-- **Import it:** save the code in your project as `lst_9_19.py`, then `from lst_9_19 import ContextAssembler, RetrievalCandidate`.
+- **Use it in your code:** `python tools/get_listing.py lst-9.19` writes `lst_9_19.py`. Then `from lst_9_19 import ContextAssembler, RetrievalCandidate`.
 - **File:** [chapters/ch09/lst-9.19.py](../chapters/ch09/lst-9.19.py) (chapter 9)

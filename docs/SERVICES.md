@@ -1,4 +1,4 @@
-# Setup notes for listings that need a service
+# Listings that need a service
 
 35 listings expect something outside your machine. The file says where it connects; supply your own account, key or local install.
 

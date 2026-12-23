@@ -4,10 +4,12 @@ Compares stored section hashes with new chunks and returns processing, preservat
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** It defines code to import and prints nothing. The code works only with PostgreSQL.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/postgres.txt` (it needs `asyncpg` and `pydantic`).
-- **Service:** PostgreSQL ([setup notes](../docs/SERVICES.md)).
+- **Service:** PostgreSQL ([all services](../docs/SERVICES.md)).
 - **You add:** The `document_merkle_tree` table: no file here creates it.
-- **Import it:** save the code in your project as `lst_9_25.py`, then `from lst_9_25 import MerkleDeltaDetector`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-9.25` writes `lst_9_25.py`. Then `from lst_9_25 import MerkleDeltaDetector`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-25).
 - **File:** [chapters/ch09/lst-9.25.py](../chapters/ch09/lst-9.25.py) (chapter 9)

@@ -4,8 +4,10 @@ Validates evaluator contracts, evidence bindings, missing data, observations, an
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **Check that it loads:** `python chapters/ch12/lst-12.6.txt`
-- **Import it:** save the code in your project as `lst_12_6.py`, then `from lst_12_6 import ReceiptBound, EvidenceReference`.
+- **Use it in your code:** `python tools/get_listing.py lst-12.6` writes `lst_12_6.py`. Then `from lst_12_6 import ReceiptBound, EvidenceReference`.
 - **File:** [chapters/ch12/lst-12.6.txt](../chapters/ch12/lst-12.6.txt) (chapter 12)

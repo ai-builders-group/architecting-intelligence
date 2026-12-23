@@ -4,9 +4,11 @@ Selects retrieval, LoRA fine-tuning, or RLHF through privacy, volatility, knowle
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **Check that it loads:** `python chapters/ch15/lst-15.6.py`
-- **Import it:** save the code in your project as `lst_15_6.py`, then `from lst_15_6 import fine_tuning_decision_tree, DecisionTreeInput`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-15.6` writes `lst_15_6.py`. Then `from lst_15_6 import fine_tuning_decision_tree, DecisionTreeInput`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-15-4).
 - **File:** [chapters/ch15/lst-15.6.py](../chapters/ch15/lst-15.6.py) (chapter 15)

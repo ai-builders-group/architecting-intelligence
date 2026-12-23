@@ -8,10 +8,12 @@ Defines validated model requests and responses, handles retryable API errors, an
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** It defines code to import and prints nothing. The code works only with an LLM API key (OpenAI) and a Temporal server.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/all.txt` (it needs `openai`, `pydantic`, `structlog` and `temporalio`).
-- **Service:** an LLM API key (OpenAI) and a Temporal server ([setup notes](../docs/SERVICES.md)).
+- **Service:** an LLM API key (OpenAI) and a Temporal server ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment. A Temporal worker that registers the workflow and its activities. No file here contains one.
-- **Import it:** save the code in your project as `lst_6_11.py`, then `from lst_6_11 import ContentModerationWorkflow, invoke_llm_with_retry`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-6.11` writes `lst_6_11.py`. Then `from lst_6_11 import ContentModerationWorkflow, invoke_llm_with_retry`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-6-11).
 - **File:** [chapters/ch06/lst-6.11.py](../chapters/ch06/lst-6.11.py) (chapter 6)

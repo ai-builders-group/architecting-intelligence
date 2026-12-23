@@ -4,8 +4,10 @@ Defines serializable agent state with provenance, node execution records, resour
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **Check that it loads:** `python chapters/ch05/lst-5.16.py`
-- **Import it:** save the code in your project as `lst_5_16.py`, then `from lst_5_16 import AgentState, NodeExecution`.
+- **Use it in your code:** `python tools/get_listing.py lst-5.16` writes `lst_5_16.py`. Then `from lst_5_16 import AgentState, NodeExecution`.
 - **File:** [chapters/ch05/lst-5.16.py](../chapters/ch05/lst-5.16.py) (chapter 5)

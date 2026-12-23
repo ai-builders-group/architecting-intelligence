@@ -7,5 +7,5 @@ Re-indexes into Green with Blue's pinned parser version and checks each metric's
 - **On its own:** No. It's a sketch to read: parts are missing.
 - **Install:** Python 3.12 or newer. No packages.
 - **You add:** `create_new_index`, `fetch_raw_document`, `chunk_document`, `embed_chunks`, `load_golden_set`, `precision`, `recall` and `blue_index`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-12).
 - **File:** [chapters/ch09/lst-9.12.py](../chapters/ch09/lst-9.12.py) (chapter 9)

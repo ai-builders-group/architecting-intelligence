@@ -4,10 +4,12 @@ Computes shared-support KL divergence between model logits with severity classif
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/ml.txt` (it needs `pydantic` and `torch`).
 - **You add:** Your two models, wrapped as `ModelDistributionProtocol`.
 - **Check that it loads:** `python chapters/ch16/lst-16.2.py`
-- **Import it:** save the code in your project as `lst_16_2.py`, then `from lst_16_2 import KL_DivergenceMonitor`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-16.2` writes `lst_16_2.py`. Then `from lst_16_2 import KL_DivergenceMonitor`.
+- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-16-2-2) and [December 23, 2026](../CHANGELOG.md#entry-16-2).
 - **File:** [chapters/ch16/lst-16.2.py](../chapters/ch16/lst-16.2.py) (chapter 16)

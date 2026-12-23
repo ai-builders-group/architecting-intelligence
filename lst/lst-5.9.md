@@ -9,10 +9,12 @@ Uses a structured model critique to update the latest thought, token and cost to
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** It defines code to import and prints nothing. The code works only with an LLM API key (OpenAI).
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `openai` and `pydantic`).
-- **Service:** an LLM API key (OpenAI) ([setup notes](../docs/SERVICES.md)).
+- **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
-- **Import it:** save the code in your project as `lst_5_9.py`, then `from lst_5_9 import critic_node, CritiqueResult`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-5.9` writes `lst_5_9.py`. Then `from lst_5_9 import critic_node, CritiqueResult`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-1-8).
 - **File:** [chapters/ch05/lst-5.9.py](../chapters/ch05/lst-5.9.py) (chapter 5)

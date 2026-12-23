@@ -9,10 +9,12 @@ Checks requested JSON syntax before model-based semantic evaluation, returning c
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-5.11](lst-5.11.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-5.11](lst-5.11.md) above it in the same file, with `from __future__ import annotations` only once, as the first line. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/llm.txt` (it needs `openai` and `pydantic`).
-- **Service:** an LLM API key (OpenAI) ([setup notes](../docs/SERVICES.md)).
+- **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
 - **You add:** `OPENAI_API_KEY` in your environment before the file loads, because it creates its client then.
-- **Import it:** save the code in your project as `lst_5_13.py`, then `from lst_5_13 import reflection_evaluator_node`. Keep `from __future__ import annotations` as its first line.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-5.13` writes `lst_5_13.py`. Then `from lst_5_13 import reflection_evaluator_node`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-5-11).
 - **File:** [chapters/ch05/lst-5.13.py](../chapters/ch05/lst-5.13.py) (chapter 5)

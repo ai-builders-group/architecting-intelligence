@@ -123,4 +123,4 @@ def test_a_known_problem_stands_before_the_instructions():
 def test_only_files_that_run_alone_get_a_command():
     for listing, row in ROWS.items():
         page = (REPO / f"lst/{listing}.md").read_text(encoding="utf-8")
-        assert ("`python " in page) == (row.classification == "runs")
+        assert ("`python chapters/" in page) == (row.classification == "runs")

@@ -4,9 +4,11 @@ Selects a predicted tier or fallback based on confidence, emits telemetry, and t
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/core.txt` (it needs `pydantic` and `structlog`).
 - **Check that it loads:** `python chapters/ch04/lst-4.2.txt`
-- **Import it:** save the code in your project as `lst_4_2.py`, then `from lst_4_2 import TriageRouter, TriageResult`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-4.2` writes `lst_4_2.py`. Then `from lst_4_2 import TriageRouter, TriageResult`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-2).
 - **File:** [chapters/ch04/lst-4.2.txt](../chapters/ch04/lst-4.2.txt) (chapter 4)

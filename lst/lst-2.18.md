@@ -5,5 +5,5 @@ Outlines an agent requirements document in five planes, from identity, goals, an
 ## Use it
 
 - **On its own:** A document template to copy and fill in, not a program.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-2-18).
 - **File:** [chapters/ch02/lst-2.18.txt](../chapters/ch02/lst-2.18.txt) (chapter 2)

@@ -1,18 +1,16 @@
 # Architecting Intelligence: Systems Engineering for Production AI Agents and Workflows
 
-This repository holds the full code for the 148 listings that carry a repository link in the book. The book's other listings are printed there only.
+This repository holds the full code for the 148 listings that carry a repository link in the book.
 
 [![Companion checks](https://github.com/ai-builders-group/architecting-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/ai-builders-group/architecting-intelligence/actions/workflows/ci.yml)
 
-- **You have a listing number from the book?** Search for it in [LISTINGS.md](LISTINGS.md), for example `lst-6.18`. The number opens its page, the path opens the code.
+- **You have a listing number from the book?** Search for it in [LISTINGS.md](LISTINGS.md) in this form: `lst-6.18`. The number opens its page, the path opens the code. A number that isn't there has no file: that listing is printed in the book only.
 - **You copied a listing before?** [CHANGELOG.md](CHANGELOG.md) says what was wrong and what to do now. Sometimes a new copy isn't enough.
 - **You're new here?** Try the example below.
 
-## Try it: a valid refund that must not go out
+## Get the repository
 
-An agent proposes the same $40 refund twice, both times with 92% confidence. Once it may go out. Once the order has only $25 left to refund, and a person has to decide.
-
-You need Python 3.12 or newer, no key and no service:
+You need Python 3.12 or newer. The first example needs no key and no service.
 
 ```sh
 git clone https://github.com/ai-builders-group/architecting-intelligence.git
@@ -20,10 +18,17 @@ cd architecting-intelligence
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements/quickstart.txt
-python examples/refund_decision.py
 ```
 
 On Windows, use `py -m venv .venv` and `.venv\Scripts\activate` for the third and fourth line.
+
+## Try it: a valid refund that must not go out
+
+An agent proposes the same $40 refund twice, both times with 92% confidence. Once it may go out. Once the order has only $25 left to refund, and a person has to decide.
+
+```sh
+python examples/refund_decision.py
+```
 
 ```text
 $40 refund, confidence 92%, $100 left to refund
@@ -63,7 +68,7 @@ The decision code is [lst-1.11](lst/lst-1.11.md). The confidence is a fixed numb
 
 - **Read its page first.** It says whether the file runs on its own, which earlier listings it builds on, what to install and what you have to add yourself.
 - **Known problems stand at the top of the page they concern.** All of them together: [KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
-- **Most files define code to import** and print nothing. A command appears only on pages whose file runs on its own.
+- **Most files define code to import** and print nothing. `python tools/get_listing.py lst-5.12` writes such a listing, with everything it builds on, into one file you can import.
 - **Don't use 9.3 and 9.4 on real invoices** or other financial documents without your own checks.
 
 `pip install -r requirements.txt` installs the packages most listings use. Databases and other services: [SERVICES.md](docs/SERVICES.md).

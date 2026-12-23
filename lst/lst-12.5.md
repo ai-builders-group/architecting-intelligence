@@ -4,8 +4,10 @@ Validates runtime identities, comparison plans, and run receipts before checking
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **Check that it loads:** `python chapters/ch12/lst-12.5.txt`
-- **Import it:** save the code in your project as `lst_12_5.py`, then `from lst_12_5 import RuntimeConfiguration, PopulationIdentity`.
+- **Use it in your code:** `python tools/get_listing.py lst-12.5` writes `lst_12_5.py`. Then `from lst_12_5 import RuntimeConfiguration, PopulationIdentity`.
 - **File:** [chapters/ch12/lst-12.5.txt](../chapters/ch12/lst-12.5.txt) (chapter 12)

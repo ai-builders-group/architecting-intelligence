@@ -8,10 +8,12 @@ Defines relevance grades and bounded confidence, builds a grading prompt and par
 
 ## Use it
 
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
 - **On its own:** Yes, but it prints nothing: it defines code to import.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** `_ask_grader`, the call to your grader model: it raises until you write it.
 - **Check that it loads:** `python chapters/ch10/lst-10.4.py`
-- **Import it:** save the code in your project as `lst_10_4.py`, then `from lst_10_4 import grade_retrieval, RelevanceGrade`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-10.4` writes `lst_10_4.py`. Then `from lst_10_4 import grade_retrieval, RelevanceGrade`.
+- **Copied it before?** What changed and what to do: [DATE-NOT-SET](../CHANGELOG.md#entry-10-4-2) and [December 23, 2026](../CHANGELOG.md#entry-10-4).
 - **File:** [chapters/ch10/lst-10.4.py](../chapters/ch10/lst-10.4.py) (chapter 10)

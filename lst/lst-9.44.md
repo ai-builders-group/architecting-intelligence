@@ -4,9 +4,11 @@ Archives messages in Chroma and retrieves nearby conversation messages as tempor
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-9.43](lst-9.43.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-9.43](lst-9.43.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/all.txt` (it needs `chromadb`, `numpy`, `openai` and `pydantic`).
-- **Service:** an LLM API key (OpenAI) ([setup notes](../docs/SERVICES.md)).
-- **Import it:** save the code in your project as `lst_9_44.py`, then `from lst_9_44 import VirtualMemoryPinned, assemble_retrieved_context`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Service:** an LLM API key (OpenAI) ([all services](../docs/SERVICES.md)).
+- **Use it in your code:** `python tools/get_listing.py lst-9.44` writes `lst_9_44.py`. Then `from lst_9_44 import VirtualMemoryPinned, assemble_retrieved_context`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-9-44).
 - **File:** [chapters/ch09/lst-9.44.py](../chapters/ch09/lst-9.44.py) (chapter 9)

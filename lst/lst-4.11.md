@@ -4,9 +4,11 @@ Outlines router timeouts, confidence fallbacks, error-rate circuit opening, and 
 
 ## Use it
 
-- **On its own:** No. Put the code of [lst-4.9](lst-4.9.md) above it in one file.
+First [get the repository](../README.md#get-the-repository). The commands run in its top folder.
+
+- **On its own:** No. It needs the code of [lst-4.9](lst-4.9.md) above it in the same file. The command below puts them together.
 - **Install:** Python 3.12 or newer, then `pip install -r requirements/quickstart.txt` (it needs `pydantic`).
 - **You add:** `_route_internal`, the call to your router, which raises until you write it, and `alert_oncall`, which is a stub.
-- **Import it:** save the code in your project as `lst_4_11.py`, then `from lst_4_11 import RobustRouter, RouterConfig`.
-- **Copied it before?** The [changelog](../CHANGELOG.md) says what changed and what to do.
+- **Use it in your code:** `python tools/get_listing.py lst-4.11` writes `lst_4_11.py`. Then `from lst_4_11 import RobustRouter, RouterConfig`.
+- **Copied it before?** What changed and what to do: [December 23, 2026](../CHANGELOG.md#entry-4-11).
 - **File:** [chapters/ch04/lst-4.11.py](../chapters/ch04/lst-4.11.py) (chapter 4)
