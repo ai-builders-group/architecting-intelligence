@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from datetime import UTC, datetime
 from enum import Enum
@@ -218,7 +219,11 @@ class KL_DivergenceMonitor:
         last_error: Exception | None = None
         for attempt in range(self._circuit_config.max_retries_per_call + 1):
             try:
-                return await model.get_logits(text)
+                logits = (await model.get_logits(text)).float()  # half precision is too coarse here
+                # NaN, +inf or only -inf: the call answered, but there is no distribution.
+                if not torch.isfinite(torch.logsumexp(logits, dim=-1)):
+                    raise InferenceTransientError("Logits give no distribution.")
+                return logits
             except InferenceTransientError as e:
                 last_error = e
                 if attempt < self._circuit_config.max_retries_per_call:
@@ -322,10 +327,10 @@ class KL_DivergenceMonitor:
             For all i ∈ V^K_base:
                 P_base(i) > 0  (by definition: these are top-K of base)
                 P_tuned(i) > 0 (softmax over full vocab is always positive)
-            Therefore D_KL is finite and well-defined for all inputs.
+            Therefore D_KL is finite and well-defined for finite logits.
 
-        A failed call, or an open circuit breaker, returns kl_divergence None
-        and severity UNKNOWN.
+        A failed call, logits that give no distribution (NaN, +inf), or an open
+        circuit breaker returns kl_divergence None and severity UNKNOWN.
 
         Raises:
             RuntimeError: reference_texts is empty, so there is nothing to measure.
@@ -380,6 +385,8 @@ class KL_DivergenceMonitor:
                     reduction="sum",
                     log_target=False,
                 ).item()
+                if math.isnan(kl):  # a token of the support that both models ban
+                    raise InferenceTransientError("D_KL is undefined on this support.")
 
                 kl_accumulator += kl
                 n_evaluated += 1
