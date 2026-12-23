@@ -6,7 +6,7 @@
 
 **Relevance grader (10.4).** It called every document relevant. *Affected:* everyone who used it, also through 10.5. *Do:* copy it and write `_ask_grader`; until then it raises. Run your evaluation again: nothing was filtered before.
 
-**Drift monitor (16.2).** A failed measurement was labelled `nominal`. If the base model returned NaN or +inf on the first round, every later value was wrong, without an error. *Affected:* everyone who acts on `severity`. *Do:* copy it, handle the new value `unknown`, and alert on it. Check past releases where `kl_divergence` was missing or 0.0. Measure again if your models may have returned NaN or +inf. An empty list of texts raises `RuntimeError`.
+**Drift monitor (16.2).** In the version of December 23, a failed measurement was labelled `nominal`. Versions before it stopped with an error. If the base model returned NaN or +inf on the first round, every later value was wrong, without an error. *Affected:* everyone who acts on `severity`. *Do:* copy it, handle the new value `unknown`, and alert on it. Check past releases where `kl_divergence` was missing or 0.0. Measure again if your models may have returned NaN or +inf. An empty list of texts raises `RuntimeError`.
 
 **Approval before a costly undo (6.18).** A page that failed was never sent again, so a run could wait for ever without a person knowing. *Affected:* everyone who uses it. *Do:* look for runs that wait for an approval, and tell a person about each. Then copy it. Runs that already wait can't replay on the new code: let them finish on the old workers, or guard the change with `workflow.patched`.
 
