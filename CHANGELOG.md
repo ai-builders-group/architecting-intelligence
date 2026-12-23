@@ -12,6 +12,8 @@
 
 **Release gate (12.9).** After a quality regression the gate could only keep the current grant. *Affected:* anyone whose agent acts without a person's approval. *Do:* copy it and set `uncertain_quality_disposition` to `ABSTAIN_DEGRADE` for those gates. An inconclusive result then degrades the agent too. List a person who may sign it. Alert that person yourself, because the gate sends no page. In `degraded_grant`, give the grant a later expiry, or the agent can't even read.
 
+**Canary check (13.4).** Arguments that JSON can't write were turned into text first, so a canary inside a Python object could pass. *Affected:* anyone whose rows hold such objects in `tool_call_args`. Rows loaded from JSON were never affected. *Do:* copy it and run your attack suite again. A row like that now fails the build without naming a case: write its arguments as plain JSON values.
+
 ## December 2026
 
 If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. "A repaired copy" means that you had already fixed what stopped the old file from running.
