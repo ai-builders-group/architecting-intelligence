@@ -1,6 +1,21 @@
 # Changelog
 
-## Next edition
+If you copied a listing from here, look for its number below, read its entry, and do what "Do" says. Copying the new file is not always enough. Entries on this page describe mistakes that are now corrected; what is still open stands in [Known problems](docs/KNOWN_ISSUES.md).
+
+**Which copy do you have?** Copied before December 23, 2026: read both sections. Copied on December 23: read only the section of December 24.
+
+## Find your listing
+
+Section|Heading|Listings
+---|---|---
+December 24|All entries|6.18, 9.16, 9.17, 10.4, 11.12, 11.15, 12.9, 13.4, 16.2
+December 23|Data, access, approvals|1.9, 4.8, 5.18, 5.19, 6.11, 6.14, 6.15, 6.18, 7.1, 7.2, 7.4, 7.6, 7.9, 7.14, 7.15, 7.16, 7.17, 7.18, 7.19, 7.20, 7.21, 7.23, 7.24, 7.25, 7.26, 7.28, 9.8, 9.9, 9.22, 9.38, 9.41, 9.44, 10.1, 10.3, 10.5, 10.15, 11.9, 13.3
+December 23|Wrong results|2.10, 2.12, 2.13, 3.13, 3.14, 5.17, 9.20, 9.25, 9.31, 9.32, 9.34, 9.45, 11.13, 11.15, 15.4, 15.5, 15.6, 15.7, 16.3
+December 23|Failures|4.6, 4.10, 4.11, 5.11, 5.12, 5.13, 9.17, 9.27, 9.37, 16.8, 16.9, 16.10
+December 23|Old models|1.8, 5.4, 5.9
+December 23|Smaller changes|1.3, 1.5, 1.11, 1.12, 1.14, 2.5, 2.18, 2.19, 4.2, 4.4, 4.5, 4.7, 5.8, 5.10, 5.15, 6.1, 6.5, 7.27, 9.1, 9.4, 9.5, 9.7, 9.12, 9.15, 9.18, 9.30, 9.35, 9.36, 9.40, 9.42, 9.43, 10.4, 10.22, 12.7, 13.1, 16.2, 16.11
+
+## December 24, 2026
 
 **Period filters (9.16, 9.17).** A question about the rule that applied in a period found only documents written in it. *Affected:* everyone who filters by date. *Do:* first fill `valid_from` (else the document's date) and `valid_to` (the last day before its successor applies, else 9999-12-31) on every stored chunk, because a hard filter drops chunks without them. Then copy both files together. An upper limit given as a date without a time now covers that whole day.
 
@@ -18,21 +33,11 @@
 
 **Recent items in stream search (11.15).** Both stores were asked for only `top_k` items by similarity, so a fresh item just below that cut never got its time weight. *Affected:* everyone who uses it. *Do:* copy it. It now asks each store for five times `top_k` and still returns `top_k`. Choose the factor for your data.
 
-## December 2026
+## December 23, 2026
 
-If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. "A repaired copy" means that you had already fixed what stopped the old file from running.
+If you copied one of these listings, copy it again and do what "Do" says. Copy all listings of an entry together. Before you delete anything, make a backup and check that you still have the source documents. Install the requirements files again, because minimum versions rose. "A repaired copy" means that you had already fixed what stopped the old file from running.
 
 **How this was tested.** The repository's 579 tests pass. So do 171 checks against real PostgreSQL with pgvector, Redis, Chroma and Temporal. Another 26 cover the switch from the old listings: open approvals, running bookings and old approval links. No real model was called. A scripted server stood in for it, and accepts only the model names and parameters that the providers document. In 9.9 the tokenizer was real, the model and the graphics card were stand-ins. 9.1, 9.7, 9.9 and 16.2 weren't run on their own, because they need `torch` or `sentence-transformers`. Try the listings with your own data and models before you deploy them.
-
-### Find your listing
-
-Heading|Listings
----|---
-Data, access, approvals|1.9, 4.8, 5.18, 5.19, 6.11, 6.14, 6.15, 6.18, 7.1, 7.2, 7.4, 7.6, 7.9, 7.14, 7.15, 7.16, 7.17, 7.18, 7.19, 7.20, 7.21, 7.23, 7.24, 7.25, 7.26, 7.28, 9.8, 9.9, 9.22, 9.38, 9.41, 9.44, 10.1, 10.3, 10.5, 10.15, 11.9, 13.3
-Wrong results|2.10, 2.12, 2.13, 3.13, 3.14, 5.17, 9.20, 9.25, 9.31, 9.32, 9.34, 9.45, 11.13, 11.15, 15.4, 15.5, 15.6, 15.7, 16.3
-Failures|4.6, 4.10, 4.11, 5.11, 5.12, 5.13, 9.17, 9.27, 9.37, 16.8, 16.9, 16.10
-Old models|1.8, 5.4, 5.9
-Smaller changes|1.3, 1.5, 1.11, 1.12, 1.14, 2.5, 2.18, 2.19, 4.2, 4.4, 4.5, 4.7, 5.8, 5.10, 5.15, 6.1, 6.5, 7.27, 9.1, 9.4, 9.5, 9.7, 9.12, 9.15, 9.18, 9.30, 9.35, 9.36, 9.40, 9.42, 9.43, 10.4, 10.22, 12.7, 13.1, 16.2, 16.11
 
 ### Data, access, approvals
 
@@ -245,5 +250,3 @@ Smaller changes|1.3, 1.5, 1.11, 1.12, 1.14, 2.5, 2.18, 2.19, 4.2, 4.4, 4.5, 4.7,
 - **12.7:** observations can't be changed, and unknown keys raise an error.
 - **16.2:** `kl_divergence` is `None` when it couldn't be measured.
 - **16.11:** the `WARNING` verdict was missing.
-
-Install the requirements files again: minimum versions rose.
